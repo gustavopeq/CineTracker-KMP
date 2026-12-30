@@ -268,6 +268,22 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `signInWithGoogle returns error when token exchange fails`() = runTest {
+        coEvery {
+            signInProvider.signInWithGoogle()
+        } returns SignInResult.IdToken(token = "google-id-token", provider = "google")
+        coEvery {
+            service.signInWithIdToken("google", "google-id-token")
+        } returns AuthResult.Error("Unacceptable audience")
+
+        val result = repository.signInWithGoogle()
+
+        assertIs<AuthResult.Error>(result)
+        assertEquals("Unacceptable audience", result.message)
+        assertIs<AuthState.LoggedOut>(repository.authState.value)
+    }
+
+    @Test
     fun `signInWithGoogle returns error when provider throws exception`() = runTest {
         coEvery {
             signInProvider.signInWithGoogle()

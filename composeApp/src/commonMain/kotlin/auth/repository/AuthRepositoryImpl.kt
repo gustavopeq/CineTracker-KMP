@@ -16,6 +16,8 @@ import database.repository.DatabaseRepository
 import database.repository.SettingsRepository
 import features.settings.ui.model.DEFAULT_AVATAR_KEY
 import features.settings.ui.model.getRandomAvatar
+import io.sentry.kotlin.multiplatform.Sentry
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,8 +76,14 @@ class AuthRepositoryImpl(
         }
 
     override suspend fun signInWithGoogle(): AuthResult<Unit> = try {
-        handlePlatformSignIn(signInProvider.signInWithGoogle())
+        handlePlatformSignIn(signInProvider.signInWithGoogle()).also { result ->
+            // No server message here: it can carry client IDs or account details.
+            if (result is AuthResult.Error) Sentry.captureMessage("google_sign_in_failed: token_exchange")
+        }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
+        log.e { "Google sign-in failed: ${e::class.simpleName}" }
         AuthResult.Error(e.message ?: "Google sign-in failed")
     }
 

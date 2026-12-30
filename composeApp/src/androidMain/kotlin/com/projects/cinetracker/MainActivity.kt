@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import auth.platform.AuthCallbackHandler
 import auth.platform.RecoveryHandler
+import auth.platform.initSignIn
 import common.util.platform.initHaptics
 
 class MainActivity : AppCompatActivity() {
@@ -20,6 +21,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         initHaptics(this)
+        initSignIn(this)
         handleAuthCallback(intent)
 
         setContent {
