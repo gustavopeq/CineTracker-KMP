@@ -18,7 +18,7 @@ class WatchlistInteractor(
     private val personalRatingRepository: PersonalRatingRepository
 ) {
 
-    private var lastRemovedItem: ContentEntity? = null
+    private var lastRemovedItems: List<ContentEntity> = emptyList()
     private var lastMovedListId: Int? = null
 
     fun getListContentWithRatings(listId: Int): Flow<List<GenericContent>> = combine(
@@ -44,35 +44,44 @@ class WatchlistInteractor(
         )
     }
 
-    suspend fun removeContentFromDatabase(contentId: Int, mediaType: MediaType, listId: Int) {
-        lastRemovedItem = databaseRepository.deleteItem(
+    /** Returns false when the title was not in the list, for example on a double tap. */
+    suspend fun removeContentFromDatabase(
+        contentId: Int,
+        mediaType: MediaType,
+        listId: Int,
+        addToUndo: Boolean = false
+    ): Boolean {
+        val removedItem = databaseRepository.deleteItem(
             contentId = contentId,
             mediaType = mediaType,
             listId = listId
-        )
+        ) ?: return false
+        lastRemovedItems = if (addToUndo) lastRemovedItems + removedItem else listOf(removedItem)
+        return true
     }
 
     suspend fun moveItemToList(contentId: Int, mediaType: MediaType, currentListId: Int, newListId: Int) {
         val wasInTargetList = databaseRepository.searchItems(contentId, mediaType).first()
             .any { it.listId == newListId }
-        lastRemovedItem = databaseRepository.moveItemToList(
-            contentId = contentId,
-            mediaType = mediaType,
-            currentListId = currentListId,
-            newListId = newListId
+        lastRemovedItems = listOfNotNull(
+            databaseRepository.moveItemToList(
+                contentId = contentId,
+                mediaType = mediaType,
+                currentListId = currentListId,
+                newListId = newListId
+            )
         )
         // Undo must not delete a title the target list already had.
         lastMovedListId = newListId.takeUnless { wasInTargetList }
     }
 
     suspend fun undoItemRemoved() {
-        lastRemovedItem?.let { contentEntity ->
-            databaseRepository.reinsertItem(contentEntity)
-        }
+        lastRemovedItems.forEach { databaseRepository.reinsertItem(it) }
+        lastRemovedItems = emptyList()
     }
 
     suspend fun undoMovedItem() {
-        lastRemovedItem?.let { contentEntity ->
+        lastRemovedItems.lastOrNull()?.let { contentEntity ->
             databaseRepository.reinsertItem(contentEntity)
             lastMovedListId?.let {
                 databaseRepository.deleteItem(

@@ -215,6 +215,23 @@ class WatchlistInteractorTest {
     }
 
     @Test
+    fun `undoItemRemoved restores every joined removal and ignores a double tap`() = runTest {
+        val first = fakeContentEntity(1, 1)
+        val second = fakeContentEntity(2, 1)
+        coEvery { databaseRepository.deleteItem(1, MediaType.MOVIE, 1) } returns first
+        coEvery { databaseRepository.deleteItem(2, MediaType.MOVIE, 1) } returnsMany listOf(second, null)
+        coEvery { databaseRepository.reinsertItem(any()) } returns Unit
+
+        interactor.removeContentFromDatabase(1, MediaType.MOVIE, 1)
+        interactor.removeContentFromDatabase(2, MediaType.MOVIE, 1, addToUndo = true)
+        interactor.removeContentFromDatabase(2, MediaType.MOVIE, 1, addToUndo = true)
+        interactor.undoItemRemoved()
+
+        coVerify(exactly = 1) { databaseRepository.reinsertItem(first) }
+        coVerify(exactly = 1) { databaseRepository.reinsertItem(second) }
+    }
+
+    @Test
     fun `undoItemRemoved does nothing when no item has been removed`() = runTest {
         interactor.undoItemRemoved()
 

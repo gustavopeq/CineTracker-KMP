@@ -143,6 +143,7 @@
     <string name="try_again_button">Intentar nuevamente</string>
     <string name="snackbar_item_added_in_list">Agregado a %1$s</string>
     <string name="snackbar_item_removed_from_list">Removido de %1$s</string>
+    <string name="snackbar_items_removed_from_list">%1$d títulos removidos de %2$s</string>
     <string name="snackbar_item_moved_to_list">Movido a %1$s</string>
     <string name="snackbar_undo_text">Deshacer</string>
     <string name="undefined_ratings">N/D</string>

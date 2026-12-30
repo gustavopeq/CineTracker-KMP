@@ -16,6 +16,7 @@ import io.mockk.mockk
 import io.mockk.unmockkAll
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,7 +55,7 @@ class WatchlistViewModelTest {
             )
         )
         every { watchlistInteractor.getListContentWithRatings(any()) } returns flowOf(emptyList())
-        coEvery { watchlistInteractor.removeContentFromDatabase(any(), any(), any()) } returns Unit
+        coEvery { watchlistInteractor.removeContentFromDatabase(any(), any(), any(), any()) } returns true
         coEvery { watchlistInteractor.moveItemToList(any(), any(), any(), any()) } returns Unit
         coEvery { watchlistInteractor.undoItemRemoved() } returns Unit
         coEvery { watchlistInteractor.undoMovedItem() } returns Unit
@@ -143,6 +144,56 @@ class WatchlistViewModelTest {
 
         assertEquals(WatchlistItemAction.ITEM_REMOVED, viewModel.snackbarState.value.itemAction)
         assertTrue(viewModel.snackbarState.value.displaySnackbar.value)
+    }
+
+    @Test
+    fun `second RemoveItem from the same list restarts the snackbar and joins its undo`() = runTest {
+        val viewModel = createViewModel()
+        awaitIO()
+
+        viewModel.onEvent(WatchlistEvent.RemoveItem(contentId = 1, mediaType = MediaType.MOVIE))
+        awaitIO()
+        val first = viewModel.snackbarState.value
+        viewModel.onEvent(WatchlistEvent.RemoveItem(contentId = 2, mediaType = MediaType.MOVIE))
+        awaitIO()
+
+        assertNotEquals(first, viewModel.snackbarState.value)
+        assertEquals(2, viewModel.snackbarState.value.itemCount)
+        coVerify { watchlistInteractor.removeContentFromDatabase(1, MediaType.MOVIE, any(), addToUndo = false) }
+        coVerify { watchlistInteractor.removeContentFromDatabase(2, MediaType.MOVIE, any(), addToUndo = true) }
+    }
+
+    @Test
+    fun `RemoveItem starts a new undo after the snackbar is gone or the list changed`() = runTest {
+        val viewModel = createViewModel()
+        awaitIO()
+
+        viewModel.onEvent(WatchlistEvent.RemoveItem(contentId = 1, mediaType = MediaType.MOVIE))
+        awaitIO()
+        viewModel.onEvent(WatchlistEvent.OnSnackbarDismiss)
+        viewModel.onEvent(WatchlistEvent.RemoveItem(contentId = 2, mediaType = MediaType.MOVIE))
+        awaitIO()
+        viewModel.onEvent(WatchlistEvent.SelectList(WatchlistTabItem.WatchedTab))
+        viewModel.onEvent(WatchlistEvent.RemoveItem(contentId = 3, mediaType = MediaType.MOVIE))
+        awaitIO()
+
+        assertEquals(1, viewModel.snackbarState.value.itemCount)
+        coVerify(exactly = 0) { watchlistInteractor.removeContentFromDatabase(any(), any(), any(), addToUndo = true) }
+    }
+
+    @Test
+    fun `RemoveItem that removes nothing leaves the snackbar unchanged`() = runTest {
+        val viewModel = createViewModel()
+        awaitIO()
+        viewModel.onEvent(WatchlistEvent.RemoveItem(contentId = 1, mediaType = MediaType.MOVIE))
+        awaitIO()
+        val before = viewModel.snackbarState.value
+
+        coEvery { watchlistInteractor.removeContentFromDatabase(any(), any(), any(), any()) } returns false
+        viewModel.onEvent(WatchlistEvent.RemoveItem(contentId = 1, mediaType = MediaType.MOVIE))
+        awaitIO()
+
+        assertEquals(before, viewModel.snackbarState.value)
     }
 
     // ── UpdateItemListId ──────────────────────────────────────────────────────

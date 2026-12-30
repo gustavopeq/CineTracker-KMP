@@ -1,5 +1,6 @@
 package features.watchlist.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cinetracker_kmp.composeapp.generated.resources.Res
@@ -32,6 +35,7 @@ import cinetracker_kmp.composeapp.generated.resources.empty_movie_list_message
 import cinetracker_kmp.composeapp.generated.resources.empty_show_list_message
 import cinetracker_kmp.composeapp.generated.resources.snackbar_item_moved_to_list
 import cinetracker_kmp.composeapp.generated.resources.snackbar_item_removed_from_list
+import cinetracker_kmp.composeapp.generated.resources.snackbar_items_removed_from_list
 import common.domain.models.content.GenericContent
 import common.domain.models.util.DataLoadStatus
 import common.domain.models.util.MediaType
@@ -249,19 +253,26 @@ private fun SnackbarLaunchedEffect(
             }
 
             tabName?.let {
-                val message = if (snackbarState.itemAction == WatchlistItemAction.ITEM_REMOVED) {
-                    getString(
-                        Res.string.snackbar_item_removed_from_list,
+                val message = when {
+                    snackbarState.itemAction == WatchlistItemAction.ITEM_MOVED -> getString(
+                        Res.string.snackbar_item_moved_to_list,
                         it.capitalized()
                     )
-                } else {
-                    getString(
-                        Res.string.snackbar_item_moved_to_list,
+                    snackbarState.itemCount > 1 -> getString(
+                        Res.string.snackbar_items_removed_from_list,
+                        snackbarState.itemCount,
+                        it.capitalized()
+                    )
+                    else -> getString(
+                        Res.string.snackbar_item_removed_from_list,
                         it.capitalized()
                     )
                 }
                 snackbarHostState.showSnackbar(message)
-                viewModel.onEvent(WatchlistEvent.OnSnackbarDismiss)
+                // A newer action may already own the snackbar.
+                if (viewModel.snackbarState.value == snackbarState) {
+                    viewModel.onEvent(WatchlistEvent.OnSnackbarDismiss)
+                }
             }
         }
     }
@@ -314,14 +325,35 @@ private fun WatchlistContentLazyList(
         null -> filteredItems
     }
 
+    val listState = rememberLazyListState()
+    // The only row allowed to be swiped open. Starts over when the tab or the sort changes.
+    var activeRowKey by remember(selectedList, watchlistSort) { mutableStateOf<String?>(null) }
+
+    // Also keyed on the row, to catch one that is swiped while the list is still moving.
+    LaunchedEffect(activeRowKey, listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) activeRowKey = null
+    }
+
     if (sortedItems.isNotEmpty()) {
+        // Rows are keyed, so the list would follow the old top row and leave a title that Undo put back off screen.
+        DisposableEffect(sortedItems.size) {
+            listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+            onDispose {}
+        }
         LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(selectedList, watchlistSort) {
+                    detectTapGestures { activeRowKey = null }
+                },
             contentPadding = PaddingValues(all = SMALL_MARGIN.dp)
         ) {
             items(
                 sortedItems,
-                key = { mediaInfo -> "${mediaInfo.id}_${mediaInfo.mediaType}" }
+                key = { mediaInfo -> mediaInfo.rowKey() }
             ) { mediaInfo ->
+                val rowKey = mediaInfo.rowKey()
                 WatchlistCard(
                     title = mediaInfo.name,
                     rating = mediaInfo.rating,
@@ -330,9 +362,17 @@ private fun WatchlistContentLazyList(
                     mediaType = mediaInfo.mediaType,
                     selectedList = selectedList,
                     allLists = allLists,
+                    isSwipeActive = activeRowKey == rowKey,
+                    onSwipeActivate = { activeRowKey = rowKey },
+                    onSwipeDeactivate = { if (activeRowKey == rowKey) activeRowKey = null },
                     onCardClick = {
-                        goToDetails(mediaInfo.id, mediaInfo.mediaType, mediaInfo.posterPath)
+                        if (activeRowKey != null) {
+                            activeRowKey = null
+                        } else {
+                            goToDetails(mediaInfo.id, mediaInfo.mediaType, mediaInfo.posterPath)
+                        }
                     },
+                    onMoreOptionsClick = { activeRowKey = null },
                     onRemoveClick = {
                         removeItem(mediaInfo.id, mediaInfo.mediaType)
                     },
@@ -347,6 +387,8 @@ private fun WatchlistContentLazyList(
         EmptyListMessage(mediaType = watchlistSort.mediaType)
     }
 }
+
+private fun GenericContent.rowKey() = "${id}_$mediaType"
 
 @Composable
 private fun EmptyListMessage(mediaType: MediaType? = null) {
