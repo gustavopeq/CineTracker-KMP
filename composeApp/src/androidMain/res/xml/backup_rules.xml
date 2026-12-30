@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and lower. The auth tokens are encrypted with a Keystore key that never leaves the device. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="cinetracker_auth.xml" />
+</full-backup-content>
