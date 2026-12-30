@@ -10,6 +10,7 @@ import features.watchlist.ui.components.WatchlistTabItem
 import features.watchlist.ui.model.DefaultLists
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class WatchlistInteractor(
@@ -52,13 +53,16 @@ class WatchlistInteractor(
     }
 
     suspend fun moveItemToList(contentId: Int, mediaType: MediaType, currentListId: Int, newListId: Int) {
+        val wasInTargetList = databaseRepository.searchItems(contentId, mediaType).first()
+            .any { it.listId == newListId }
         lastRemovedItem = databaseRepository.moveItemToList(
             contentId = contentId,
             mediaType = mediaType,
             currentListId = currentListId,
             newListId = newListId
         )
-        lastMovedListId = newListId
+        // Undo must not delete a title the target list already had.
+        lastMovedListId = newListId.takeUnless { wasInTargetList }
     }
 
     suspend fun undoItemRemoved() {

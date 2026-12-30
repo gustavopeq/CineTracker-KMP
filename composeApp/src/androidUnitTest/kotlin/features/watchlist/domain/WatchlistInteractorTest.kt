@@ -192,6 +192,7 @@ class WatchlistInteractorTest {
 
     @Test
     fun `moveItemToList calls databaseRepository moveItemToList with correct args`() = runTest {
+        every { databaseRepository.searchItems(1, MediaType.MOVIE) } returns flowOf(emptyList())
         coEvery { databaseRepository.moveItemToList(1, MediaType.MOVIE, 1, 2) } returns fakeContentEntity(1, 2)
 
         interactor.moveItemToList(contentId = 1, mediaType = MediaType.MOVIE, currentListId = 1, newListId = 2)
@@ -225,6 +226,7 @@ class WatchlistInteractorTest {
     @Test
     fun `undoMovedItem calls reinsertItem and deleteItem after moveItemToList`() = runTest {
         val entity = fakeContentEntity(contentId = 1, listId = 1)
+        every { databaseRepository.searchItems(1, MediaType.MOVIE) } returns flowOf(listOf(entity))
         coEvery { databaseRepository.moveItemToList(1, MediaType.MOVIE, 1, 2) } returns entity
         coEvery { databaseRepository.reinsertItem(entity) } returns Unit
         coEvery { databaseRepository.deleteItem(1, MediaType.MOVIE, 2) } returns null
@@ -234,6 +236,21 @@ class WatchlistInteractorTest {
 
         coVerify { databaseRepository.reinsertItem(entity) }
         coVerify { databaseRepository.deleteItem(1, MediaType.MOVIE, 2) }
+    }
+
+    @Test
+    fun `undoMovedItem keeps a title the target list already had`() = runTest {
+        val source = fakeContentEntity(contentId = 1, listId = 1)
+        val target = fakeContentEntity(contentId = 1, listId = 2)
+        every { databaseRepository.searchItems(1, MediaType.MOVIE) } returns flowOf(listOf(source, target))
+        coEvery { databaseRepository.moveItemToList(1, MediaType.MOVIE, 1, 2) } returns source
+        coEvery { databaseRepository.reinsertItem(source) } returns Unit
+
+        interactor.moveItemToList(1, MediaType.MOVIE, 1, 2)
+        interactor.undoMovedItem()
+
+        coVerify { databaseRepository.reinsertItem(source) }
+        coVerify(exactly = 0) { databaseRepository.deleteItem(any(), any(), any()) }
     }
 
     @Test
