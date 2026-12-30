@@ -16,12 +16,14 @@ import features.watchlist.ui.state.WatchlistSnackbarState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 class WatchlistViewModel(private val watchlistInteractor: WatchlistInteractor) : ViewModel() {
 
@@ -63,19 +65,21 @@ class WatchlistViewModel(private val watchlistInteractor: WatchlistInteractor) :
             }
             is WatchlistEvent.OnSnackbarDismiss -> snackbarDismiss()
             is WatchlistEvent.UndoItemAction -> undoItemRemoved()
-            is WatchlistEvent.DeleteList -> onDeleteList(event.listId)
+            is WatchlistEvent.Reorder -> reorderList(event.order)
         }
     }
 
     private fun collectAllLists() {
         viewModelScope.launch(Dispatchers.IO) {
             watchlistInteractor.getAllLists().collectLatest { lists ->
+                val selected = lists.find {
+                    it.listId == selectedList.value && it != WatchlistTabItem.AddNewTab
+                }
+                // The selected tab can move, or be gone: deleted here or on another phone.
+                if (selected != null) _selectedTabIndex.value = selected.tabIndex
                 _allLists.value = lists
-                if (lists.isNotEmpty() && _loadState.value == DataLoadStatus.Empty) {
-                    val firstTab = lists.firstOrNull()
-                    if (firstTab != null) {
-                        updateSelectedTab(firstTab)
-                    }
+                if (selected == null || _loadState.value == DataLoadStatus.Empty) {
+                    updateSelectedTab(lists.firstOrNull())
                 }
             }
         }
@@ -170,9 +174,15 @@ class WatchlistViewModel(private val watchlistInteractor: WatchlistInteractor) :
         }
     }
 
-    private fun onDeleteList(listId: Int) {
+    /** Shows [order] at once, so the dropped row does not jump back while it is saved. */
+    private fun reorderList(order: List<GenericContent>) {
+        val listId = selectedList.value
+        _listContent.value = order
         viewModelScope.launch(Dispatchers.IO) {
-            watchlistInteractor.deleteList(listId)
+            // Leaving the screen right after a drop must not lose it.
+            withContext(NonCancellable) {
+                itemActionMutex.withLock { watchlistInteractor.reorderList(listId, order) }
+            }
         }
     }
 }

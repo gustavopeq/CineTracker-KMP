@@ -16,12 +16,18 @@ import database.model.ListEntity
 import database.model.PersonalRatingEntity
 import features.watchlist.ui.model.DefaultLists
 import kotlin.math.roundToInt
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
 /** A whole library in the shape of the upload payload; the phone, the backup and the saved files all use it. */
 typealias LibrarySnapshot = UploadSnapshotRequest
 
-private val snapshotJson = Json { ignoreUnknownKeys = true }
+// Nulls left out, so a file saved before a nullable field existed can still be read.
+@OptIn(ExperimentalSerializationApi::class)
+private val snapshotJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+}
 
 fun LibrarySnapshot.encode(): String = snapshotJson.encodeToString(LibrarySnapshot.serializer(), this)
 
@@ -52,6 +58,7 @@ fun LibrarySnapshot.toRows(): LibraryRows = LibraryRows(
             mediaType = it.mediaType,
             listId = it.localListId,
             createdAt = it.createdAt,
+            sortOrder = it.position,
             title = it.title,
             posterPath = it.posterPath,
             voteAverage = it.voteAverage
@@ -82,6 +89,7 @@ fun backupLibrary(
                 mediaType = row.mediaType,
                 localListId = listId,
                 createdAt = row.createdAt,
+                sortOrder = row.sortOrder ?: row.createdAt,
                 title = row.title,
                 posterPath = row.posterPath,
                 voteAverage = row.voteAverage
@@ -136,10 +144,83 @@ private fun earliest(first: CloudContentUpload, second: CloudContentUpload): Clo
     val kept = if (first.createdAt <= second.createdAt) first else second
     val other = if (kept === first) second else first
     return kept.copy(
+        sortOrder = listOfNotNull(first.movedOrder(), second.movedOrder()).maxOrNull() ?: kept.createdAt,
         title = kept.title.ifEmpty { other.title },
         posterPath = kept.posterPath ?: other.posterPath,
         voteAverage = if (kept.voteAverage == 0f) other.voteAverage else kept.voteAverage
     )
+}
+
+private val CloudContentUpload.position: Long get() = sortOrder ?: createdAt
+
+/** The position, if the user gave it one. A reorder writes the current time, so higher means newer. */
+private fun CloudContentUpload.movedOrder(): Long? = position.takeIf { it != createdAt }
+
+private fun CloudContentUpload.key() = Triple(contentId, mediaType, localListId)
+
+/**
+ * The same titles, taking a move from [other] where it is newer than what is here. This is how the order
+ * is carried whichever side wins the rest, so an out-of-date phone cannot undo a later reorder.
+ */
+fun LibrarySnapshot.withNewerOrderOf(other: LibrarySnapshot): LibrarySnapshot {
+    val moves = other.content.associate { it.key() to it.movedOrder() }
+    return copy(
+        content = content.map { item ->
+            val move = moves[item.key()]
+            if (move != null && move > item.position) item.copy(sortOrder = move) else item
+        }
+    )
+}
+
+/** True when a title was moved here and [other] does not know yet. */
+fun LibrarySnapshot.hasMovesMissingFrom(other: LibrarySnapshot): Boolean {
+    val theirs = other.content.associate { it.key() to it.movedOrder() }
+    return content.any { item -> item.movedOrder().let { it != null && it != theirs[item.key()] } }
+}
+
+fun LibrarySnapshot.customListNames(): Map<Int, String> =
+    lists.filterNot { it.isDefault }.associate { it.localListId to it.listName }
+
+/**
+ * Merging matches custom lists by name, so a renamed list would show up twice. This gives a list renamed
+ * on one side the new name on the other too. [syncedNames] are the names at the last backup, by list id:
+ * the side that still has that name is the out-of-date one. If both sides renamed it, [local] wins.
+ */
+fun alignRenamedLists(
+    local: LibrarySnapshot,
+    cloud: LibrarySnapshot,
+    syncedNames: Map<Int, String>
+): Pair<LibrarySnapshot, LibrarySnapshot> {
+    var mine = local
+    var theirs = cloud
+    syncedNames.forEach { (id, syncedName) ->
+        val myName = mine.customListNames()[id] ?: return@forEach
+        val theirName = theirs.customListNames()[id] ?: return@forEach
+        if (myName.equals(theirName, ignoreCase = true) || !isSameList(mine, theirs, id)) return@forEach
+        if (myName.equals(syncedName, ignoreCase = true)) {
+            mine = mine.withListName(id, theirName)
+        } else {
+            theirs = theirs.withListName(id, myName)
+        }
+    }
+    return mine to theirs
+}
+
+/** Two phones can give one id to different lists. Lists that both have titles must share one of them. */
+private fun isSameList(first: LibrarySnapshot, second: LibrarySnapshot, listId: Int): Boolean {
+    fun titles(library: LibrarySnapshot) = library.content
+        .filter { it.localListId == listId }
+        .map { Triple(it.contentId, it.mediaType, it.createdAt) }
+        .toSet()
+    val mine = titles(first)
+    val theirs = titles(second)
+    return mine.isEmpty() || theirs.isEmpty() || mine.any { it in theirs }
+}
+
+/** Unchanged if another list already has [name]. */
+private fun LibrarySnapshot.withListName(listId: Int, name: String): LibrarySnapshot {
+    if (lists.any { it.localListId != listId && it.listName.equals(name, ignoreCase = true) }) return this
+    return copy(lists = lists.map { if (it.localListId == listId) it.copy(listName = name) else it })
 }
 
 /** Same rows, in any order. */
@@ -149,7 +230,8 @@ fun LibrarySnapshot.sameRowsAs(other: LibrarySnapshot): Boolean = lists.toSet() 
 
 /**
  * Fingerprint of what the user chose: lists, which titles are in them, and ratings. Titles, posters and
- * scores are cached display data, so they do not count as a change.
+ * scores are cached display data, so they do not count as a change. The order is not included either,
+ * see [hasMovesMissingFrom]: libraries nobody reordered keep the fingerprint they had before.
  */
 fun LibrarySnapshot.contentHash(): String {
     val rows = lists.map { "L|${it.localListId}|${it.listName}|${it.isDefault}" } +

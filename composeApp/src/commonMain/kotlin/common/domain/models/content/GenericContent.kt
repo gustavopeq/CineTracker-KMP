@@ -17,7 +17,9 @@ data class GenericContent(
     val posterPath: String,
     val backdropPath: String,
     val mediaType: MediaType,
-    val personalRating: Float? = null
+    val personalRating: Float? = null,
+    /** When it was added to the list being shown; 0 outside a list. */
+    val addedAt: Long = 0
 )
 
 fun BaseContentResponse.toGenericContent(): GenericContent? {

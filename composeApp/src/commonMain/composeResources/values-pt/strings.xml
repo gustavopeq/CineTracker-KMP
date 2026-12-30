@@ -57,7 +57,36 @@
     <string name="create_new_list_header">Criar uma nova lista</string>
     <string name="create_new_list_placeholder">NOME DA NOVA LISTA</string>
     <string name="create_new_list_button">Criar</string>
-    <string name="delete_list_pop_up_item">Excluir</string>
+    <string name="rename_list">Renomear lista</string>
+    <string name="save_list_button">Salvar</string>
+    <string name="edit_list">Editar lista</string>
+    <string name="drag_to_reorder">Arraste para reordenar</string>
+    <plurals name="title_count">
+        <item quantity="one">%1$d título</item>
+        <item quantity="many">%1$d títulos</item>
+        <item quantity="other">%1$d títulos</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="one">%1$d filme</item>
+        <item quantity="many">%1$d filmes</item>
+        <item quantity="other">%1$d filmes</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+    <string name="edit_list_description">Editar %1$s</string>
+    <string name="card_options_description">Opções de %1$s</string>
+    <string name="delete_list_menu_item">Excluir lista</string>
+    <string name="list_name_already_exists">Já existe uma lista com esse nome</string>
+    <string name="move_to_top">Mover para o topo</string>
+    <string name="move_up">Mover para cima</string>
+    <string name="move_down">Mover para baixo</string>
+    <string name="move_to_bottom">Mover para o final</string>
+    <string name="move_title">Mover %1$s</string>
+    <string name="watchlist_sort_my_order">Minha ordem</string>
+    <string name="watchlist_sort_recently_added">Adicionados recentemente</string>
     <string name="move_to_other_list_item">Mover para outra lista</string>
     <string name="move_to_other_list_header">Mover para</string>
     <string name="delete_list_display_title">Excluir Lista</string>

@@ -300,4 +300,51 @@ class ContentEntityDaoTest {
 
         assertTrue(stale.isEmpty())
     }
+
+    // ── reorder ───────────────────────────────────────────────────────────────
+
+    private suspend fun addThreeTitles() = listOf(1, 2, 3).forEach {
+        dao.insert(ContentEntity(contentId = it, mediaType = "MOVIE", listId = 1, createdAt = it * 100L))
+    }
+
+    private suspend fun order(listId: Int = 1) = dao.getAllItems(listId).first().map { it.contentId }
+
+    @Test
+    fun reorder_savesTheNewOrderAndKeepsTheDateAdded() = runBlocking {
+        addThreeTitles()
+
+        dao.reorder(1, listOf(1 to "MOVIE", 3 to "MOVIE", 2 to "MOVIE"), now = 5_000)
+
+        assertEquals(listOf(1, 3, 2), order())
+        assertEquals(setOf(100L, 200L, 300L), dao.getAllItems(1).first().map { it.createdAt }.toSet())
+    }
+
+    @Test
+    fun reorder_putsTitlesAddedLaterOnTop() = runBlocking {
+        addThreeTitles()
+        dao.reorder(1, listOf(1 to "MOVIE", 2 to "MOVIE", 3 to "MOVIE"), now = 5_000)
+
+        dao.insert(ContentEntity(contentId = 4, mediaType = "MOVIE", listId = 1, createdAt = 6_000))
+
+        assertEquals(listOf(4, 1, 2, 3), order())
+    }
+
+    @Test
+    fun reorder_keepsATitleMissingFromTheNewOrderOnTop() = runBlocking {
+        addThreeTitles()
+
+        dao.reorder(1, listOf(2 to "MOVIE", 1 to "MOVIE"), now = 5_000)
+
+        assertEquals(listOf(3, 2, 1), order())
+    }
+
+    @Test
+    fun reorder_leavesOtherListsAlone() = runBlocking {
+        addThreeTitles()
+        dao.insert(ContentEntity(contentId = 1, mediaType = "MOVIE", listId = 2, createdAt = 7))
+
+        dao.reorder(1, listOf(1 to "MOVIE", 2 to "MOVIE", 3 to "MOVIE"), now = 5_000)
+
+        assertEquals(7L, dao.getAllItems(2).first().single().sortOrder)
+    }
 }

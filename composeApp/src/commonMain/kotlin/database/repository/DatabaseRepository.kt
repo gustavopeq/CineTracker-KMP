@@ -21,6 +21,9 @@ interface DatabaseRepository {
 
     fun searchItems(contentId: Int, mediaType: MediaType): Flow<List<ContentEntity>>
 
+    /** [order] is the whole list as it should now be shown, as content id and media type. */
+    suspend fun reorderList(listId: Int, order: List<Pair<Int, MediaType>>)
+
     suspend fun moveItemToList(contentId: Int, mediaType: MediaType, currentListId: Int, newListId: Int): ContentEntity?
 
     suspend fun reinsertItem(contentEntity: ContentEntity)
@@ -28,6 +31,9 @@ interface DatabaseRepository {
     fun getAllLists(): Flow<List<ListEntity>>
 
     suspend fun addNewList(listName: String): Boolean
+
+    /** Returns false when another list already has [listName]. */
+    suspend fun renameList(listId: Int, listName: String): Boolean
 
     suspend fun clearList(listId: Int)
 

@@ -136,3 +136,11 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         )
     }
 }
+
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(connection: SQLiteConnection) {
+        // Lists keep looking the same (newest first) until the user reorders them.
+        connection.execSQL("ALTER TABLE content_entity ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL("UPDATE content_entity SET sortOrder = createdAt")
+    }
+}

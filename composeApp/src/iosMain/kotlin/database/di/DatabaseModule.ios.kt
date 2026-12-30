@@ -13,6 +13,7 @@ import database.migration.MIGRATION_5_6
 import database.migration.MIGRATION_6_7
 import database.migration.MIGRATION_7_8
 import database.migration.MIGRATION_8_9
+import database.migration.MIGRATION_9_10
 import features.watchlist.ui.model.DefaultLists
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +43,7 @@ private fun createRoomDatabase(): AppDatabase {
             MIGRATION_5_6,
             MIGRATION_6_7,
             MIGRATION_7_8,
-            MIGRATION_8_9
+            MIGRATION_8_9, MIGRATION_9_10
         )
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)

@@ -20,6 +20,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -307,16 +308,41 @@ class WatchlistViewModelTest {
         assertFalse(viewModel.snackbarState.value.displaySnackbar.value)
     }
 
-    // ── DeleteList ────────────────────────────────────────────────────────────
+    // ── Deleting the selected list ────────────────────────────────────────────
 
     @Test
-    fun `DeleteList calls watchlistInteractor deleteList with correct listId`() = runTest {
+    fun `the first list is selected when the selected one is deleted`() = runTest {
+        val custom = WatchlistTabItem.CustomTab(tabName = "horror", tabIndex = 2, listId = 3)
+        val lists = MutableStateFlow(listOf(WatchlistTabItem.WatchlistTab, custom))
+        every { watchlistInteractor.getAllLists() } returns lists
+        val viewModel = createViewModel()
+        awaitIO()
+        viewModel.onEvent(WatchlistEvent.SelectList(custom))
+        awaitIO()
+
+        lists.value = listOf(WatchlistTabItem.WatchlistTab)
+        awaitIO()
+
+        assertEquals(DefaultLists.WATCHLIST.listId, viewModel.selectedList.value)
+    }
+
+    // ── Reorder by dragging a card ────────────────────────────────────────────
+
+    @Test
+    fun `Reorder shows the new order at once and saves it to the selected list`() = runTest {
+        val first = fakeGenericContent(id = 1)
+        val second = fakeGenericContent(id = 2)
+        every { watchlistInteractor.getListContentWithRatings(any()) } returns flowOf(listOf(first, second))
+        coEvery { watchlistInteractor.reorderList(any(), any()) } returns Unit
         val viewModel = createViewModel()
         awaitIO()
 
-        viewModel.onEvent(WatchlistEvent.DeleteList(5))
-        awaitIO()
+        viewModel.onEvent(WatchlistEvent.Reorder(listOf(second, first)))
 
-        coVerify { watchlistInteractor.deleteList(5) }
+        assertEquals(listOf(second, first), viewModel.listContent.value)
+        awaitIO()
+        coVerify(exactly = 1) {
+            watchlistInteractor.reorderList(DefaultLists.WATCHLIST.listId, listOf(second, first))
+        }
     }
 }

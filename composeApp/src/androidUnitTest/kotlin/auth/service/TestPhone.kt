@@ -58,6 +58,7 @@ class TestPhone(private val server: FakeSupabase, scope: CoroutineScope) {
     var backupHash: String? = null
     var sendingHash: String? = null
     var hasChanges = false
+    var syncedNames = emptyMap<Int, String>()
 
     private val tokenStorage: TokenStorage = mockk {
         every { saveTokens(any()) } answers { tokens = firstArg() }
@@ -73,6 +74,8 @@ class TestPhone(private val server: FakeSupabase, scope: CoroutineScope) {
         every { setBackupHash(any()) } answers { backupHash = firstArg() }
         every { getSendingBackupHash() } answers { sendingHash }
         every { setSendingBackupHash(any()) } answers { sendingHash = firstArg() }
+        every { getSyncedListNames() } answers { syncedNames }
+        every { setSyncedListNames(any()) } answers { syncedNames = firstArg() }
         every { hasLocalChanges() } answers { hasChanges }
         every { setHasLocalChanges(any()) } answers { hasChanges = firstArg() }
     }
@@ -103,4 +106,31 @@ class TestPhone(private val server: FakeSupabase, scope: CoroutineScope) {
     }
 
     suspend fun titles(): Set<Int> = dao.content().map { it.contentId }.toSet()
+
+    /** What dropping a row does: the given titles get new positions, the first one on top. */
+    suspend fun reorder(vararg contentIds: Int, at: Long) {
+        val moved = dao.content().map {
+            val index = contentIds.indexOf(it.contentId)
+            if (index < 0) it else it.copy(sortOrder = at - index)
+        }
+        dao.deleteContent()
+        dao.insertContent(moved)
+        sync.requestUpload()
+    }
+
+    suspend fun order(): List<Int> = dao.content().sortedByDescending { it.sortOrder }.map { it.contentId }
+
+    suspend fun createList(listId: Int, name: String) {
+        dao.insertLists(listOf(ListEntity(listId = listId, listName = name, isDefault = false)))
+        sync.requestUpload()
+    }
+
+    suspend fun rename(listId: Int, name: String) {
+        val renamed = dao.lists().map { if (it.listId == listId) it.copy(listName = name) else it }
+        dao.deleteLists()
+        dao.insertLists(renamed)
+        sync.requestUpload()
+    }
+
+    suspend fun customLists(): List<String> = dao.lists().filterNot { it.isDefault }.map { it.listName }
 }

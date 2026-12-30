@@ -95,27 +95,22 @@ private fun createMenuItems(
         onClick = onRemoveClick
     )
 
-    val menuItems = if (allLists.size < DEFAULT_LISTS_SIZE) {
-        listOf(
-            removeItem,
-            PopupMenuItem(
-                title = stringResource(
-                    resource = Res.string.move_to_list_option_popup_menu,
-                    secondaryListName
-                ),
-                onClick = onMoveItemToSecondaryList
-            )
+    val moveItem = if (allLists.size < DEFAULT_LISTS_SIZE) {
+        PopupMenuItem(
+            title = stringResource(
+                resource = Res.string.move_to_list_option_popup_menu,
+                secondaryListName
+            ),
+            onClick = onMoveItemToSecondaryList
         )
     } else {
-        listOf(
-            removeItem,
-            PopupMenuItem(
-                title = stringResource(resource = Res.string.move_to_other_list_item),
-                onClick = onShowOtherListsPanel
-            )
+        PopupMenuItem(
+            title = stringResource(resource = Res.string.move_to_other_list_item),
+            onClick = onShowOtherListsPanel
         )
     }
-    return menuItems
+    // The destructive one goes last.
+    return listOf(moveItem, removeItem)
 }
 
 @Composable

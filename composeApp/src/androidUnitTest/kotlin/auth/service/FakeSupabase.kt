@@ -48,6 +48,9 @@ class FakeSupabase(dispatcher: CoroutineDispatcher) {
     var loseUploadAnswer = false
     var maxRows = 1000
     var sendTotal = true
+
+    /** False for a server without the sort_order column. */
+    var storesOrder = true
     var uploadGate: CompletableDeferred<Unit>? = null
     var refreshGate: CompletableDeferred<Unit>? = null
 
@@ -138,6 +141,7 @@ class FakeSupabase(dispatcher: CoroutineDispatcher) {
                         body.lists.any { it.localListId == item.localListId }
                     },
                     createdAt = item.createdAt,
+                    sortOrder = item.sortOrder.takeIf { storesOrder },
                     title = item.title,
                     posterPath = item.posterPath,
                     voteAverage = item.voteAverage

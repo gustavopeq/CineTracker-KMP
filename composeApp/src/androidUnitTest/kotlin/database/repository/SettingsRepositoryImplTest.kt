@@ -197,4 +197,18 @@ class SettingsRepositoryImplTest {
 
         verify { settings.putBoolean("account_announcement_seen", true) }
     }
+
+    @Test
+    fun `synced list names are saved and read back`() {
+        var stored: String? = null
+        every { settings.putString("synced_list_names", any()) } answers { stored = secondArg() }
+        every { settings.getStringOrNull("synced_list_names") } answers { stored }
+        assertEquals(emptyMap(), repository.getSyncedListNames())
+
+        repository.setSyncedListNames(mapOf(3 to "horror", 4 to "sci fi"))
+
+        assertEquals(mapOf(3 to "horror", 4 to "sci fi"), repository.getSyncedListNames())
+        repository.setSyncedListNames(emptyMap())
+        verify { settings.remove("synced_list_names") }
+    }
 }

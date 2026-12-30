@@ -7,6 +7,7 @@ import database.repository.DatabaseRepository
 import database.repository.PersonalRatingRepository
 import features.watchlist.ui.components.WatchlistTabItem
 import features.watchlist.ui.model.DefaultLists
+import features.watchlist.util.fakeGenericContent
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -372,5 +373,29 @@ class WatchlistInteractorTest {
         interactor.deleteList(5)
 
         coVerify { databaseRepository.deleteList(5) }
+    }
+
+    // ── order ─────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `list content says when each title was added to the list`() = runTest {
+        every { databaseRepository.getAllItemsByListId(1) } returns flowOf(
+            listOf(fakeContentEntity(contentId = 1, listId = 1).copy(createdAt = 42L))
+        )
+        every { personalRatingRepository.getAllRatings() } returns flowOf(emptyMap())
+
+        assertEquals(42L, interactor.getListContentWithRatings(1).first().single().addedAt)
+    }
+
+    @Test
+    fun `reorderList passes the titles in their new order`() = runTest {
+        coEvery { databaseRepository.reorderList(any(), any()) } returns Unit
+
+        interactor.reorderList(
+            3,
+            listOf(fakeGenericContent(id = 2, mediaType = MediaType.SHOW), fakeGenericContent(id = 1))
+        )
+
+        coVerify { databaseRepository.reorderList(3, listOf(2 to MediaType.SHOW, 1 to MediaType.MOVIE)) }
     }
 }

@@ -9,6 +9,7 @@ import common.domain.models.util.SortTypeItem
 import common.util.platform.AppNotifications
 import database.repository.DatabaseRepository
 import database.repository.SettingsRepository
+import features.watchlist.ui.model.WatchlistSortOption
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -22,6 +23,7 @@ import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -96,30 +98,93 @@ class MainViewModelTest {
         assertIs<SortTypeItem.AiringToday>(viewModel.showSortType.value)
     }
 
-    // ── createNewList ─────────────────────────────────────────────────────────
+    // ── saveList ──────────────────────────────────────────────────────────────
+
+    private fun MainViewModel.type(name: String) = updateCreateNewListTextField(TextFieldValue(name))
 
     @Test
-    fun `createNewList calls closeSheet when list created`() = runTest {
+    fun `saveList creates the trimmed name and closes the sheet`() = runTest {
         coEvery { databaseRepository.addNewList(any()) } returns true
         val viewModel = createViewModel()
+        viewModel.type("  SCI FI  ")
         var sheetClosed = false
 
-        viewModel.createNewList { sheetClosed = true }
+        viewModel.saveList(emptyList()) { sheetClosed = true }
 
+        coVerify { databaseRepository.addNewList("SCI FI") }
         assertTrue(sheetClosed)
         assertFalse(viewModel.isDuplicatedListName.value)
     }
 
     @Test
-    fun `createNewList sets isDuplicatedListName when list not created`() = runTest {
+    fun `saveList flags a name that is already used`() = runTest {
         coEvery { databaseRepository.addNewList(any()) } returns false
         val viewModel = createViewModel()
+        viewModel.type("horror")
         var sheetClosed = false
 
-        viewModel.createNewList { sheetClosed = true }
+        viewModel.saveList(emptyList()) { sheetClosed = true }
 
         assertFalse(sheetClosed)
         assertTrue(viewModel.isDuplicatedListName.value)
+    }
+
+    @Test
+    fun `saveList ignores a blank name`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.type("   ")
+
+        viewModel.saveList(emptyList()) { error("must stay open") }
+
+        coVerify(exactly = 0) { databaseRepository.addNewList(any()) }
+    }
+
+    @Test
+    fun `saveList rejects a default list name as shown on screen`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.type("Assistidos")
+
+        viewModel.saveList(listOf("assistidos")) { error("must stay open") }
+
+        coVerify(exactly = 0) { databaseRepository.addNewList(any()) }
+        assertTrue(viewModel.isDuplicatedListName.value)
+    }
+
+    @Test
+    fun `openRenameList prefills the name and saveList renames that list`() = runTest {
+        coEvery { databaseRepository.renameList(any(), any()) } returns true
+        val viewModel = createViewModel()
+
+        viewModel.openRenameList(3, "horror")
+        assertEquals("HORROR", viewModel.newListTextFieldValue.value.text)
+        assertTrue(viewModel.displayCreateNewList.value)
+        viewModel.type("SCARY ")
+        viewModel.saveList(emptyList()) {}
+
+        coVerify { databaseRepository.renameList(3, "SCARY") }
+        coVerify(exactly = 0) { databaseRepository.addNewList(any()) }
+    }
+
+    @Test
+    fun `saving a rename without changes only closes the sheet`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.openRenameList(3, "horror")
+        var sheetClosed = false
+
+        viewModel.saveList(emptyList()) { sheetClosed = true }
+
+        assertTrue(sheetClosed)
+        coVerify(exactly = 0) { databaseRepository.renameList(any(), any()) }
+    }
+
+    @Test
+    fun `reordering goes back to My order`() {
+        val viewModel = createViewModel()
+        viewModel.updateWatchlistSortOption(WatchlistSortOption.PublicRating)
+
+        viewModel.onListReordered()
+
+        assertNull(viewModel.watchlistSort.value.sortOption)
     }
 
     // ── updateDisplayCreateNewList ────────────────────────────────────────────
@@ -142,7 +207,8 @@ class MainViewModelTest {
     fun `updateCreateNewListTextField clears duplicate flag when true`() = runTest {
         coEvery { databaseRepository.addNewList(any()) } returns false
         val viewModel = createViewModel()
-        viewModel.createNewList {} // sets isDuplicatedListName = true
+        viewModel.type("horror")
+        viewModel.saveList(emptyList()) {} // sets isDuplicatedListName = true
 
         assertTrue(viewModel.isDuplicatedListName.value)
 

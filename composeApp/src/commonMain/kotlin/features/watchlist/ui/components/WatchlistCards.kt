@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cinetracker_kmp.composeapp.generated.resources.Res
+import cinetracker_kmp.composeapp.generated.resources.card_options_description
 import cinetracker_kmp.composeapp.generated.resources.ic_more_options
 import cinetracker_kmp.composeapp.generated.resources.movie_tag
 import cinetracker_kmp.composeapp.generated.resources.remove_option_popup_menu
@@ -173,7 +174,7 @@ fun WatchlistCard(
                 ) {
                     Icon(
                         painter = painterResource(resource = Res.drawable.ic_more_options),
-                        contentDescription = "More Options"
+                        contentDescription = stringResource(Res.string.card_options_description, title)
                     )
                     CardOptionsPopUpMenu(
                         showMenu = showPopupMenu,

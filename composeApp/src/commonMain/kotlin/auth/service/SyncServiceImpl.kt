@@ -159,6 +159,7 @@ class SyncServiceImpl(
             }
             settings.setBackupHash(null)
             settings.setSendingBackupHash(null)
+            settings.setSyncedListNames(emptyMap())
             settings.setHasLocalChanges(false)
         }
         // Lists made as a guest belong to the first account that signs in.
@@ -199,9 +200,11 @@ class SyncServiceImpl(
         val result = rows.toSnapshot()
         val resultHash = result.contentHash()
         // The server replaces the whole backup, so a library without lists would empty it.
-        val needsUpload = resultHash != cloudHash && result.lists.isNotEmpty()
+        val needsUpload = result.lists.isNotEmpty() &&
+            (resultHash != cloudHash || result.hasMovesMissingFrom(cloud))
         if (needsUpload) settings.setHasLocalChanges(true)
         settings.setBackupHash(cloudHash)
+        settings.setSyncedListNames(cloud.customListNames())
         settings.setSendingBackupHash(null)
         stash.delete(userId)
 
@@ -211,6 +214,7 @@ class SyncServiceImpl(
             val upload = sessionManager.authorized(userId) { authService.uploadSnapshot(it, result) }
             if (upload is AuthResult.Error) return failed("upload", upload)
             settings.setBackupHash(resultHash)
+            settings.setSyncedListNames(result.customListNames())
             settings.setSendingBackupHash(null)
         }
         markBackedUp(editsAtRead)
@@ -225,13 +229,20 @@ class SyncServiceImpl(
     ): LibrarySnapshot {
         val backupHash = settings.getBackupHash()
         return when {
-            hasSavedLists -> mergeLibraries(local, cloud)
+            hasSavedLists -> merged(local, cloud)
             // The backup is as this phone last left it, so the phone is ahead, deletions included.
-            cloudHash == backupHash || cloudHash == settings.getSendingBackupHash() -> local
+            cloudHash == backupHash || cloudHash == settings.getSendingBackupHash() ->
+                local.withNewerOrderOf(cloud)
             // Another device changed the backup and this phone has nothing new.
-            backupHash != null && !settings.hasLocalChanges() && cloud.lists.isNotEmpty() -> cloud
-            else -> mergeLibraries(local, cloud)
+            backupHash != null && !settings.hasLocalChanges() && cloud.lists.isNotEmpty() ->
+                cloud.withNewerOrderOf(local)
+            else -> merged(local, cloud)
         }
+    }
+
+    private fun merged(local: LibrarySnapshot, cloud: LibrarySnapshot): LibrarySnapshot {
+        val (mine, theirs) = alignRenamedLists(local, cloud, settings.getSyncedListNames())
+        return mergeLibraries(mine, theirs)
     }
 
     private fun failed(step: String, error: AuthResult.Error): AuthResult.Error {
@@ -254,6 +265,7 @@ class SyncServiceImpl(
         settings.setLocalDataOwner(null)
         settings.setBackupHash(null)
         settings.setSendingBackupHash(null)
+        settings.setSyncedListNames(emptyMap())
         settings.setHasLocalChanges(false)
     }
 

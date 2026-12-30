@@ -29,6 +29,11 @@ import cinetracker_kmp.composeapp.generated.resources.Res
 import cinetracker_kmp.composeapp.generated.resources.create_new_list_button
 import cinetracker_kmp.composeapp.generated.resources.create_new_list_header
 import cinetracker_kmp.composeapp.generated.resources.create_new_list_placeholder
+import cinetracker_kmp.composeapp.generated.resources.list_name_already_exists
+import cinetracker_kmp.composeapp.generated.resources.rename_list
+import cinetracker_kmp.composeapp.generated.resources.save_list_button
+import cinetracker_kmp.composeapp.generated.resources.watched_tab
+import cinetracker_kmp.composeapp.generated.resources.watchlist_tab
 import common.ui.MainViewModel
 import common.ui.components.SystemNavBarSpacer
 import common.ui.components.button.GenericButton
@@ -62,6 +67,11 @@ fun CreateListBottomSheet(mainViewModel: MainViewModel) {
 private fun ShowBottomSheet(mainViewModel: MainViewModel, dismissBottomSheet: () -> Unit) {
     val listName = mainViewModel.newListTextFieldValue.value
     val isDuplicatedName by mainViewModel.isDuplicatedListName.collectAsState()
+    val isRename = mainViewModel.listToRename.collectAsState().value != null
+    val reservedNames = listOf(
+        stringResource(resource = Res.string.watchlist_tab),
+        stringResource(resource = Res.string.watched_tab)
+    )
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState()
     val modalColor = MainBarGreyColor
@@ -75,7 +85,9 @@ private fun ShowBottomSheet(mainViewModel: MainViewModel, dismissBottomSheet: ()
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .offset(y = (-SMALL_MARGIN).dp),
-            text = stringResource(resource = Res.string.create_new_list_header),
+            text = stringResource(
+                resource = if (isRename) Res.string.rename_list else Res.string.create_new_list_header
+            ),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onPrimary
@@ -101,7 +113,7 @@ private fun ShowBottomSheet(mainViewModel: MainViewModel, dismissBottomSheet: ()
                     onValueChange = { newValue ->
                         if (newValue.text.length <= NEW_LIST_MAX_CHARACTERS) {
                             mainViewModel.updateCreateNewListTextField(
-                                newValue.copy(text = newValue.text.uppercase().trim())
+                                newValue.copy(text = newValue.text.uppercase())
                             )
                         }
                     },
@@ -132,7 +144,7 @@ private fun ShowBottomSheet(mainViewModel: MainViewModel, dismissBottomSheet: ()
 
                 if (isDuplicatedName) {
                     Text(
-                        text = "List name already exists!",
+                        text = stringResource(resource = Res.string.list_name_already_exists),
                         color = Color.Red,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier
@@ -143,10 +155,13 @@ private fun ShowBottomSheet(mainViewModel: MainViewModel, dismissBottomSheet: ()
             }
 
             GenericButton(
-                buttonText = stringResource(resource = Res.string.create_new_list_button),
+                buttonText = stringResource(
+                    resource = if (isRename) Res.string.save_list_button else Res.string.create_new_list_button
+                ),
                 onClick = {
                     scope.launch(Dispatchers.IO) {
-                        mainViewModel.createNewList(
+                        mainViewModel.saveList(
+                            reservedNames = reservedNames,
                             closeSheet = {
                                 sheetState.hide()
                             }
@@ -157,7 +172,7 @@ private fun ShowBottomSheet(mainViewModel: MainViewModel, dismissBottomSheet: ()
                         }
                     }
                 },
-                enabled = listName.text.isNotEmpty()
+                enabled = listName.text.isNotBlank()
             )
         }
         Spacer(

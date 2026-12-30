@@ -28,6 +28,10 @@ interface SettingsRepository {
     /** Fingerprint of an upload that may have reached the server without an answer. */
     fun getSendingBackupHash(): String?
     fun setSendingBackupHash(hash: String?)
+
+    /** Custom list names by list id as of the last backup, to tell which phone renamed a list. */
+    fun getSyncedListNames(): Map<Int, String>
+    fun setSyncedListNames(names: Map<Int, String>)
     fun hasSeenAccountAnnouncement(): Boolean
     fun setAccountAnnouncementSeen()
 }

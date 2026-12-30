@@ -2,6 +2,7 @@ package auth.service
 
 import auth.model.CloudContentDownload
 import auth.model.CloudListDownload
+import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -145,6 +146,116 @@ class SyncServiceImplTest {
         advanceUntilIdle()
 
         assertEquals(setOf(1, 2), server.titles(ANA))
+        assertEquals(setOf(1, 2), phone.titles())
+    }
+
+    // endregion
+
+    // region order
+
+    @Test
+    fun `a new order reaches the other phone`() = syncTest { server, phone ->
+        val other = twoPhonesWithThreeTitles(server, phone)
+
+        phone.reorder(3, 1, 2, at = 1_000L)
+        advanceUntilIdle()
+        other.sync.sync()
+
+        assertEquals(listOf(3, 1, 2), other.order())
+        assertEquals(listOf(3, 1, 2), server.order(ANA))
+    }
+
+    @Test
+    fun `an out-of-date phone with an edit keeps the new order`() = syncTest { server, phone ->
+        val other = twoPhonesWithThreeTitles(server, phone)
+        phone.reorder(3, 1, 2, at = 1_000L)
+        advanceUntilIdle()
+
+        other.add(4)
+        advanceUntilIdle()
+
+        assertEquals(listOf(3, 1, 2, 4), other.order())
+        assertEquals(listOf(3, 1, 2, 4), server.order(ANA))
+    }
+
+    @Test
+    fun `an older move does not undo a newer one`() = syncTest { server, phone ->
+        val other = twoPhonesWithThreeTitles(server, phone)
+        server.offline = true
+        other.reorder(2, 3, 1, at = 1_000L)
+        advanceUntilIdle()
+        server.offline = false
+
+        phone.reorder(3, 1, 2, at = 2_000L)
+        advanceUntilIdle()
+        other.sync.sync()
+
+        assertEquals(listOf(3, 1, 2), other.order())
+        assertEquals(listOf(3, 1, 2), server.order(ANA))
+    }
+
+    @Test
+    fun `a server without the column does not lose the order on the phone`() = syncTest { server, phone ->
+        server.storesOrder = false
+        twoPhonesWithThreeTitles(server, phone)
+
+        phone.reorder(3, 1, 2, at = 1_000L)
+        advanceUntilIdle()
+        phone.sync.sync()
+
+        assertEquals(listOf(3, 1, 2), phone.order())
+    }
+
+    @Test
+    fun `a backup without positions keeps the date order`() = syncTest { server, phone ->
+        server.storesOrder = false
+        seed(server, ANA, 1, 2)
+
+        phone.signIn(ANA)
+
+        assertTrue(phone.dao.content().all { it.sortOrder == it.createdAt })
+    }
+
+    @Test
+    fun `every uploaded title says its position`() = syncTest { server, phone ->
+        phone.add(1)
+
+        phone.signIn(ANA)
+
+        val upload = server.requests.last { it.url.encodedPath.endsWith("upload_snapshot") }
+        // The server keeps what it has when the key is absent, as old app versions leave it out.
+        assertTrue("\"sort_order\":1" in upload.body.toByteArray().decodeToString())
+    }
+
+    // endregion
+
+    // region renamed lists
+
+    @Test
+    fun `an out-of-date phone with an edit does not bring back the old name`() = syncTest { server, phone ->
+        val other = twoPhonesWithAList(server, phone)
+        phone.rename(3, "scary")
+        advanceUntilIdle()
+
+        other.add(2, listId = 3)
+        advanceUntilIdle()
+
+        assertEquals(listOf("scary"), other.customLists())
+        assertEquals(listOf("scary"), server.customLists(ANA))
+        assertEquals(setOf(1, 2), server.titles(ANA))
+    }
+
+    @Test
+    fun `a rename survives an edit made on the other phone first`() = syncTest { server, phone ->
+        val other = twoPhonesWithAList(server, phone)
+        other.add(2, listId = 3)
+        advanceUntilIdle()
+
+        phone.rename(3, "scary")
+        advanceUntilIdle()
+
+        assertEquals(listOf("scary"), phone.customLists())
+        assertEquals(listOf("scary"), server.customLists(ANA))
         assertEquals(setOf(1, 2), phone.titles())
     }
 
@@ -456,6 +567,31 @@ class SyncServiceImplTest {
     }
 
     // endregion
+
+    private suspend fun TestScope.twoPhonesWithThreeTitles(server: FakeSupabase, phone: TestPhone): TestPhone {
+        val other = phone(server)
+        listOf(1, 2, 3).forEach { phone.add(it) }
+        phone.signIn(ANA)
+        other.signIn(ANA)
+        advanceUntilIdle()
+        return other
+    }
+
+    private suspend fun TestScope.twoPhonesWithAList(server: FakeSupabase, phone: TestPhone): TestPhone {
+        val other = phone(server)
+        phone.createList(3, "horror")
+        phone.add(1, listId = 3)
+        phone.signIn(ANA)
+        other.signIn(ANA)
+        advanceUntilIdle()
+        return other
+    }
+
+    private fun FakeSupabase.order(userId: String) =
+        backups.getValue(userId).content.sortedByDescending { it.sortOrder }.map { it.contentId }
+
+    private fun FakeSupabase.customLists(userId: String) =
+        backups.getValue(userId).lists.filterNot { it.isDefault }.map { it.listName }
 
     /** Fills the backup of [userId] as another phone would. */
     private suspend fun TestScope.seed(server: FakeSupabase, userId: String, vararg titles: Int) {

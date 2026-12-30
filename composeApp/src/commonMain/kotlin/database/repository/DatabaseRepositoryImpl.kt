@@ -2,6 +2,7 @@ package database.repository
 
 import auth.service.SyncService
 import common.domain.models.util.MediaType
+import common.util.platform.DateUtils
 import database.dao.ContentEntityDao
 import database.dao.ListEntityDao
 import database.model.ContentEntity
@@ -59,6 +60,15 @@ class DatabaseRepositoryImpl(
             mediaType = mediaType.name
         )
 
+    override suspend fun reorderList(listId: Int, order: List<Pair<Int, MediaType>>) {
+        contentEntityDao.reorder(
+            listId = listId,
+            order = order.map { (contentId, mediaType) -> contentId to mediaType.name },
+            now = DateUtils.getCurrentTimeMillis()
+        )
+        syncService.requestUpload()
+    }
+
     override suspend fun moveItemToList(
         contentId: Int,
         mediaType: MediaType,
@@ -103,6 +113,15 @@ class DatabaseRepositoryImpl(
             syncService.requestUpload()
             true
         }
+    }
+
+    override suspend fun renameList(listId: Int, listName: String): Boolean {
+        val newListName = listName.lowercase()
+        if (listEntityDao.getOtherListCountByName(newListName, excludedListId = listId) > 0) return false
+
+        listEntityDao.renameList(listId = listId, listName = newListName)
+        syncService.requestUpload()
+        return true
     }
 
     override suspend fun clearList(listId: Int) {

@@ -1,6 +1,7 @@
 package database.repository
 
 import com.russhwolf.settings.Settings
+import kotlinx.serialization.json.Json
 
 class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepository {
 
@@ -62,6 +63,13 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
 
     override fun setSendingBackupHash(hash: String?) = putOrRemove(KEY_BACKUP_HASH_SENDING, hash)
 
+    override fun getSyncedListNames(): Map<Int, String> = settings.getStringOrNull(KEY_SYNCED_LIST_NAMES)
+        ?.let { runCatching { Json.decodeFromString<Map<Int, String>>(it) }.getOrNull() }
+        .orEmpty()
+
+    override fun setSyncedListNames(names: Map<Int, String>) =
+        putOrRemove(KEY_SYNCED_LIST_NAMES, names.takeIf { it.isNotEmpty() }?.let { Json.encodeToString(it) })
+
     private fun putOrRemove(key: String, value: String?) {
         if (value == null) settings.remove(key) else settings.putString(key, value)
     }
@@ -83,6 +91,7 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         private const val KEY_LOCAL_DATA_OWNER = "local_data_owner"
         private const val KEY_BACKUP_HASH = "backup_hash"
         private const val KEY_BACKUP_HASH_SENDING = "backup_hash_sending"
+        private const val KEY_SYNCED_LIST_NAMES = "synced_list_names"
         private const val KEY_ACCOUNT_ANNOUNCEMENT_SEEN = "account_announcement_seen"
     }
 }

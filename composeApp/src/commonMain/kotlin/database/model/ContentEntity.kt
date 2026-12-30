@@ -1,5 +1,6 @@
 package database.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -26,5 +27,7 @@ data class ContentEntity(
     val createdAt: Long = DateUtils.getCurrentTimeMillis(),
     val title: String = "",
     val posterPath: String? = null,
-    val voteAverage: Float = 0f
+    val voteAverage: Float = 0f,
+    /** Place in its list, highest first. Equal to [createdAt] until the user reorders the list. */
+    @ColumnInfo(defaultValue = "0") val sortOrder: Long = createdAt
 )

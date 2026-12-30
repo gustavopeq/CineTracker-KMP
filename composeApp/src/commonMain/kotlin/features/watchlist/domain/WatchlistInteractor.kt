@@ -40,7 +40,8 @@ class WatchlistInteractor(
             posterPath = entity.posterPath.orEmpty(),
             backdropPath = "",
             mediaType = MediaType.getType(entity.mediaType),
-            personalRating = ratingsMap[entity.contentId]
+            personalRating = ratingsMap[entity.contentId],
+            addedAt = entity.createdAt
         )
     }
 
@@ -117,6 +118,10 @@ class WatchlistInteractor(
             tabItem.tabIndex = index
         }
         allWatchlistTabs
+    }
+
+    suspend fun reorderList(listId: Int, order: List<GenericContent>) {
+        databaseRepository.reorderList(listId, order.map { it.id to it.mediaType })
     }
 
     suspend fun deleteList(listId: Int) {

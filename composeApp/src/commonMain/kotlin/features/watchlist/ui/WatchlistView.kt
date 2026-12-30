@@ -2,14 +2,17 @@ package features.watchlist.ui
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -18,16 +21,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import cinetracker_kmp.composeapp.generated.resources.Res
 import cinetracker_kmp.composeapp.generated.resources.empty_list_header
 import cinetracker_kmp.composeapp.generated.resources.empty_list_message
@@ -42,33 +46,41 @@ import common.domain.models.util.MediaType
 import common.ui.MainViewModel
 import common.ui.WatchlistSort
 import common.ui.components.popup.ClassicSnackbar
+import common.ui.components.tab.GenericTabDivider
 import common.ui.components.tab.GenericTabRow
-import common.util.Constants.UNSELECTED_OPTION_INDEX
 import common.util.UiConstants.DEFAULT_PADDING
 import common.util.UiConstants.SMALL_MARGIN
 import common.util.capitalized
 import common.util.platform.AppHaptics
 import features.watchlist.events.WatchlistEvent
-import features.watchlist.ui.components.DeleteListDialog
-import features.watchlist.ui.components.ListRemovePopUpMenu
+import features.watchlist.ui.components.EditListButton
 import features.watchlist.ui.components.WatchlistBodyPlaceholder
 import features.watchlist.ui.components.WatchlistCard
 import features.watchlist.ui.components.WatchlistTabItem
 import features.watchlist.ui.model.DefaultLists
 import features.watchlist.ui.model.DefaultLists.Companion.getListLocalizedName
 import features.watchlist.ui.model.WatchlistItemAction
-import features.watchlist.ui.model.WatchlistRatingSort
+import features.watchlist.ui.model.WatchlistSortOption
+import features.watchlist.ui.model.canDragToReorder
+import features.watchlist.ui.reorder.DragAutoScroll
+import features.watchlist.ui.reorder.DragReorderState
+import features.watchlist.ui.reorder.detectVerticalDragAfterLongPress
+import features.watchlist.ui.reorder.reorderKey
 import features.watchlist.ui.state.WatchlistSnackbarState
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+private const val LIFTED_CARD_SCALE = 1.03f
+private const val LIFTED_CARD_ELEVATION = 12
+
 @Composable
-fun Watchlist(goToDetails: (Int, MediaType, String) -> Unit, goToErrorScreen: () -> Unit) {
+fun Watchlist(goToDetails: (Int, MediaType, String) -> Unit, goToReorder: (Int) -> Unit, goToErrorScreen: () -> Unit) {
     Watchlist(
         viewModel = koinViewModel(),
         mainViewModel = koinViewModel(),
         goToDetails = goToDetails,
+        goToReorder = goToReorder,
         goToErrorScreen = goToErrorScreen
     )
 }
@@ -78,6 +90,7 @@ private fun Watchlist(
     viewModel: WatchlistViewModel,
     mainViewModel: MainViewModel,
     goToDetails: (Int, MediaType, String) -> Unit,
+    goToReorder: (Int) -> Unit,
     goToErrorScreen: () -> Unit
 ) {
     val loadState by viewModel.loadState.collectAsState()
@@ -100,6 +113,7 @@ private fun Watchlist(
             listContent = listContent,
             selectedList = selectedList,
             goToDetails = goToDetails,
+            goToReorder = goToReorder,
             goToErrorScreen = goToErrorScreen
         )
     }
@@ -117,14 +131,10 @@ private fun AllListsLoadedState(
     listContent: List<GenericContent>,
     selectedList: Int,
     goToDetails: (Int, MediaType, String) -> Unit,
+    goToReorder: (Int) -> Unit,
     goToErrorScreen: () -> Unit
 ) {
     val selectedTabIndex by viewModel.selectedTabIndex.collectAsState()
-    var showDeletePopUpMenu by remember { mutableStateOf(false) }
-    var deletePopUpMenuOffset by remember { mutableStateOf(Offset.Zero) }
-    val listToRemoveIndex = remember { mutableIntStateOf(UNSELECTED_OPTION_INDEX) }
-    var displayDeleteDialog by remember { mutableStateOf(false) }
-
     val updateSelectedTab: (Int) -> Unit = { index ->
         if (tabList[index].listId == WatchlistTabItem.AddNewTab.listId) {
             mainViewModel.updateDisplayCreateNewList(true)
@@ -147,6 +157,11 @@ private fun AllListsLoadedState(
         )
     }
 
+    val reorder: (List<GenericContent>) -> Unit = { order ->
+        viewModel.onEvent(WatchlistEvent.Reorder(order))
+        mainViewModel.onListReordered()
+    }
+
     LaunchedEffect(watchlistSort) {
         viewModel.onEvent(
             WatchlistEvent.UpdateSortType(watchlistSort)
@@ -162,23 +177,38 @@ private fun AllListsLoadedState(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            GenericTabRow(
-                selectedTabIndex = selectedTabIndex,
-                tabList = tabList,
-                updateSelectedTab = { index, _ ->
-                    updateSelectedTab(index)
-                },
-                onLongClick = { index, offset ->
-                    if (index != WatchlistTabItem.WatchlistTab.tabIndex &&
-                        index != WatchlistTabItem.WatchedTab.tabIndex
-                    ) {
-                        AppHaptics.heavy()
-                        listToRemoveIndex.intValue = index
-                        deletePopUpMenuOffset = offset
-                        showDeletePopUpMenu = true
-                    }
+            val selectedTab = tabList.find { it.listId == selectedList && it != WatchlistTabItem.AddNewTab }
+            val customTab = selectedTab as? WatchlistTabItem.CustomTab
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    GenericTabRow(
+                        // The index can be one frame ahead of a list that was just removed.
+                        selectedTabIndex = selectedTabIndex.coerceIn(0, tabList.lastIndex),
+                        tabList = tabList,
+                        updateSelectedTab = { index, _ ->
+                            updateSelectedTab(index)
+                        },
+                        onLongClick = { index ->
+                            (tabList[index] as? WatchlistTabItem.CustomTab)?.let { tab ->
+                                AppHaptics.heavy()
+                                // Also selected, so that deleting it there falls back to the Watchlist.
+                                viewModel.onEvent(WatchlistEvent.SelectList(tab))
+                                goToReorder(tab.listId)
+                            }
+                        },
+                        showDivider = false
+                    )
                 }
-            )
+                // The default lists cannot be renamed or deleted, so there must be something to reorder.
+                val hasOrder = loadState == DataLoadStatus.Success && listContent.size > 1
+                if (selectedTab != null && (customTab != null || hasOrder)) {
+                    EditListButton(
+                        listName = selectedTab.tabResId?.let { stringResource(it) } ?: selectedTab.tabName.orEmpty(),
+                        onClick = { goToReorder(selectedList) }
+                    )
+                }
+            }
+            GenericTabDivider()
             when (loadState) {
                 DataLoadStatus.Empty -> {
                     // Display empty screen
@@ -196,7 +226,8 @@ private fun AllListsLoadedState(
                         allLists = tabList,
                         goToDetails = goToDetails,
                         removeItem = removeItem,
-                        moveItemToList = moveItemToList
+                        moveItemToList = moveItemToList,
+                        reorder = reorder
                     )
                 }
 
@@ -206,27 +237,6 @@ private fun AllListsLoadedState(
             }
         }
     }
-
-    ListRemovePopUpMenu(
-        showRemoveMenu = showDeletePopUpMenu,
-        menuOffset = deletePopUpMenuOffset,
-        onRemoveList = {
-            displayDeleteDialog = true
-        },
-        onDismiss = {
-            showDeletePopUpMenu = false
-        }
-    )
-
-    DeleteListDialog(
-        displayDeleteDialog = displayDeleteDialog,
-        listToRemoveIndex = listToRemoveIndex,
-        viewModel = viewModel,
-        tabList = tabList,
-        onDialogDismiss = {
-            displayDeleteDialog = false
-        }
-    )
 }
 
 @Composable
@@ -286,7 +296,8 @@ private fun WatchlistBody(
     allLists: List<WatchlistTabItem>,
     goToDetails: (Int, MediaType, String) -> Unit,
     removeItem: (Int, MediaType) -> Unit,
-    moveItemToList: (Int, MediaType, Int) -> Unit
+    moveItemToList: (Int, MediaType, Int) -> Unit,
+    reorder: (List<GenericContent>) -> Unit
 ) {
     if (contentList.isNotEmpty()) {
         WatchlistContentLazyList(
@@ -296,7 +307,8 @@ private fun WatchlistBody(
             allLists = allLists,
             goToDetails = goToDetails,
             removeItem = removeItem,
-            moveItemToList = moveItemToList
+            moveItemToList = moveItemToList,
+            reorder = reorder
         )
     } else {
         EmptyListMessage()
@@ -311,7 +323,8 @@ private fun WatchlistContentLazyList(
     allLists: List<WatchlistTabItem>,
     goToDetails: (Int, MediaType, String) -> Unit,
     removeItem: (Int, MediaType) -> Unit,
-    moveItemToList: (Int, MediaType, Int) -> Unit
+    moveItemToList: (Int, MediaType, Int) -> Unit,
+    reorder: (List<GenericContent>) -> Unit
 ) {
     val filteredItems = if (watchlistSort.mediaType != null) {
         contentList.filter { it.mediaType == watchlistSort.mediaType }
@@ -319,9 +332,10 @@ private fun WatchlistContentLazyList(
         contentList
     }
 
-    val sortedItems = when (watchlistSort.ratingSort) {
-        WatchlistRatingSort.PublicRating -> filteredItems.sortedByDescending { it.rating }
-        WatchlistRatingSort.PersonalRating -> filteredItems.sortedByDescending { it.personalRating ?: 0f }
+    val sortedItems = when (watchlistSort.sortOption) {
+        WatchlistSortOption.RecentlyAdded -> filteredItems.sortedByDescending { it.addedAt }
+        WatchlistSortOption.PublicRating -> filteredItems.sortedByDescending { it.rating }
+        WatchlistSortOption.PersonalRating -> filteredItems.sortedByDescending { it.personalRating ?: 0f }
         null -> filteredItems
     }
 
@@ -333,6 +347,13 @@ private fun WatchlistContentLazyList(
     LaunchedEffect(activeRowKey, listState.isScrollInProgress) {
         if (listState.isScrollInProgress) activeRowKey = null
     }
+
+    val drag = remember(listState) { DragReorderState(listState) }
+    val canDrag = canDragToReorder(watchlistSort, contentList, sortedItems)
+    val currentItems by rememberUpdatedState(sortedItems)
+    val currentReorder by rememberUpdatedState(reorder)
+    val cardShape = CardDefaults.shape
+    DragAutoScroll(drag, listState)
 
     if (sortedItems.isNotEmpty()) {
         // Rows are keyed, so the list would follow the old top row and leave a title that Undo put back off screen.
@@ -350,37 +371,78 @@ private fun WatchlistContentLazyList(
             contentPadding = PaddingValues(all = SMALL_MARGIN.dp)
         ) {
             items(
-                sortedItems,
-                key = { mediaInfo -> mediaInfo.rowKey() }
+                if (drag.draggingKey != null) drag.rows else sortedItems,
+                key = { mediaInfo -> mediaInfo.reorderKey }
             ) { mediaInfo ->
-                val rowKey = mediaInfo.rowKey()
-                WatchlistCard(
-                    title = mediaInfo.name,
-                    rating = mediaInfo.rating,
-                    personalRating = mediaInfo.personalRating,
-                    posterUrl = mediaInfo.posterPath,
-                    mediaType = mediaInfo.mediaType,
-                    selectedList = selectedList,
-                    allLists = allLists,
-                    isSwipeActive = activeRowKey == rowKey,
-                    onSwipeActivate = { activeRowKey = rowKey },
-                    onSwipeDeactivate = { if (activeRowKey == rowKey) activeRowKey = null },
-                    onCardClick = {
-                        if (activeRowKey != null) {
-                            activeRowKey = null
-                        } else {
-                            goToDetails(mediaInfo.id, mediaInfo.mediaType, mediaInfo.posterPath)
-                        }
-                    },
-                    onMoreOptionsClick = { activeRowKey = null },
-                    onRemoveClick = {
-                        removeItem(mediaInfo.id, mediaInfo.mediaType)
-                    },
-                    onMoveItemToList = { listId ->
-                        moveItemToList(mediaInfo.id, mediaInfo.mediaType, listId)
+                val rowKey = mediaInfo.reorderKey
+                val isDragged = drag.draggingKey == rowKey
+                val dragModifier = if (canDrag) {
+                    Modifier.pointerInput(rowKey, selectedList, watchlistSort) {
+                        detectVerticalDragAfterLongPress(
+                            onStart = {
+                                // One drag at a time.
+                                if (drag.draggingKey != null) return@detectVerticalDragAfterLongPress false
+                                activeRowKey = null
+                                drag.show(currentItems)
+                                drag.start(rowKey)
+                                AppHaptics.heavy()
+                                true
+                            },
+                            onDrag = { drag.dragBy(it) },
+                            onDrop = { drag.drop()?.let { currentReorder(it) } },
+                            onCancel = { drag.cancel() }
+                        )
                     }
-                )
-                Spacer(modifier = Modifier.height(DEFAULT_PADDING.dp))
+                } else {
+                    Modifier
+                }
+                Column(
+                    modifier = when {
+                        isDragged -> Modifier.zIndex(1f).graphicsLayer { translationY = drag.offset }
+                        drag.draggingKey != null -> Modifier.animateItem()
+                        else -> Modifier
+                    }
+                ) {
+                    // The gesture comes before the scale, which would otherwise distort the finger's movement.
+                    Box(
+                        modifier = dragModifier.graphicsLayer {
+                            if (isDragged) {
+                                scaleX = LIFTED_CARD_SCALE
+                                scaleY = LIFTED_CARD_SCALE
+                                shadowElevation = LIFTED_CARD_ELEVATION.dp.toPx()
+                                shape = cardShape
+                            }
+                        }
+                    ) {
+                        WatchlistCard(
+                            title = mediaInfo.name,
+                            rating = mediaInfo.rating,
+                            personalRating = mediaInfo.personalRating,
+                            posterUrl = mediaInfo.posterPath,
+                            mediaType = mediaInfo.mediaType,
+                            selectedList = selectedList,
+                            allLists = allLists,
+                            isSwipeActive = activeRowKey == rowKey,
+                            onSwipeActivate = { activeRowKey = rowKey },
+                            onSwipeDeactivate = { if (activeRowKey == rowKey) activeRowKey = null },
+                            onCardClick = {
+                                if (activeRowKey != null) {
+                                    activeRowKey = null
+                                } else {
+                                    goToDetails(mediaInfo.id, mediaInfo.mediaType, mediaInfo.posterPath)
+                                }
+                            },
+                            onMoreOptionsClick = { activeRowKey = null },
+                            onRemoveClick = {
+                                removeItem(mediaInfo.id, mediaInfo.mediaType)
+                            },
+                            onMoveItemToList = { listId ->
+                                moveItemToList(mediaInfo.id, mediaInfo.mediaType, listId)
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(DEFAULT_PADDING.dp))
+                }
             }
         }
     } else {
@@ -388,10 +450,8 @@ private fun WatchlistContentLazyList(
     }
 }
 
-private fun GenericContent.rowKey() = "${id}_$mediaType"
-
 @Composable
-private fun EmptyListMessage(mediaType: MediaType? = null) {
+internal fun EmptyListMessage(mediaType: MediaType? = null) {
     val messageText = when (mediaType) {
         MediaType.MOVIE -> stringResource(resource = Res.string.empty_movie_list_message)
         MediaType.SHOW -> stringResource(resource = Res.string.empty_show_list_message)

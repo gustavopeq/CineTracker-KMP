@@ -328,4 +328,34 @@ class DatabaseRepositoryImplTest {
             )
         }
     }
+
+    // ── renameList / reorderList ──────────────────────────────────────────────
+
+    @Test
+    fun `renameList saves the lowercased name and asks for a backup`() = runTest {
+        coEvery { listEntityDao.getOtherListCountByName("scary", 3) } returns 0
+
+        assertTrue(repository.renameList(3, "SCARY"))
+
+        coVerify { listEntityDao.renameList(3, "scary") }
+        verify { syncService.requestUpload() }
+    }
+
+    @Test
+    fun `renameList refuses the name of another list`() = runTest {
+        coEvery { listEntityDao.getOtherListCountByName("comedy", 3) } returns 1
+
+        assertFalse(repository.renameList(3, "Comedy"))
+
+        coVerify(exactly = 0) { listEntityDao.renameList(any(), any()) }
+        verify(exactly = 0) { syncService.requestUpload() }
+    }
+
+    @Test
+    fun `reorderList saves the order and asks for a backup`() = runTest {
+        repository.reorderList(3, listOf(2 to MediaType.SHOW, 1 to MediaType.MOVIE))
+
+        coVerify { contentEntityDao.reorder(3, listOf(2 to "SHOW", 1 to "MOVIE"), any()) }
+        verify { syncService.requestUpload() }
+    }
 }

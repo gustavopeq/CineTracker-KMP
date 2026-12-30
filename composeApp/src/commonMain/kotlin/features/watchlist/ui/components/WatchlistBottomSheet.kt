@@ -25,6 +25,7 @@ import cinetracker_kmp.composeapp.generated.resources.filter_by_header
 import cinetracker_kmp.composeapp.generated.resources.movie_only_tag
 import cinetracker_kmp.composeapp.generated.resources.show_only_tag
 import cinetracker_kmp.composeapp.generated.resources.sort_by_header
+import cinetracker_kmp.composeapp.generated.resources.watchlist_sort_my_order
 import cinetracker_kmp.composeapp.generated.resources.watchlist_sort_options_header
 import common.domain.models.util.MediaType
 import common.ui.MainViewModel
@@ -32,7 +33,7 @@ import common.ui.components.bottomsheet.GenericBottomSheet
 import common.util.UiConstants.DEFAULT_PADDING
 import common.util.UiConstants.SMALL_MARGIN
 import common.util.UiConstants.SMALL_PADDING
-import features.watchlist.ui.model.WatchlistRatingSort
+import features.watchlist.ui.model.WatchlistSortOption
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -45,7 +46,8 @@ fun WatchlistSortBottomSheet(mainViewModel: MainViewModel, displaySortScreen: (B
 
     GenericBottomSheet(
         dismissBottomSheet = dismissBottomSheet,
-        headerText = stringResource(resource = Res.string.watchlist_sort_options_header)
+        headerText = stringResource(resource = Res.string.watchlist_sort_options_header),
+        openFully = true
     ) {
         Column(
             modifier = Modifier
@@ -81,30 +83,19 @@ fun WatchlistSortBottomSheet(mainViewModel: MainViewModel, displaySortScreen: (B
             // Sort Section
             SectionHeader(text = stringResource(resource = Res.string.sort_by_header))
 
-            WatchlistOptionRow(
-                text = stringResource(resource = WatchlistRatingSort.PublicRating.titleRes),
-                isSelected = watchlistSort.ratingSort == WatchlistRatingSort.PublicRating,
-                onClick = {
-                    val newSort = if (watchlistSort.ratingSort == WatchlistRatingSort.PublicRating) {
-                        null
-                    } else {
-                        WatchlistRatingSort.PublicRating
-                    }
-                    mainViewModel.updateWatchlistRatingSort(newSort)
-                }
+            val sortOptions = listOf(
+                null,
+                WatchlistSortOption.RecentlyAdded,
+                WatchlistSortOption.PublicRating,
+                WatchlistSortOption.PersonalRating
             )
-            WatchlistOptionRow(
-                text = stringResource(resource = WatchlistRatingSort.PersonalRating.titleRes),
-                isSelected = watchlistSort.ratingSort == WatchlistRatingSort.PersonalRating,
-                onClick = {
-                    val newSort = if (watchlistSort.ratingSort == WatchlistRatingSort.PersonalRating) {
-                        null
-                    } else {
-                        WatchlistRatingSort.PersonalRating
-                    }
-                    mainViewModel.updateWatchlistRatingSort(newSort)
-                }
-            )
+            sortOptions.forEach { option ->
+                WatchlistOptionRow(
+                    text = stringResource(resource = option?.titleRes ?: Res.string.watchlist_sort_my_order),
+                    isSelected = watchlistSort.sortOption == option,
+                    onClick = { mainViewModel.updateWatchlistSortOption(option) }
+                )
+            }
 
             Spacer(modifier = Modifier.height(SMALL_PADDING.dp))
         }

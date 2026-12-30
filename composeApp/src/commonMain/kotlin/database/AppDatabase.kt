@@ -20,7 +20,7 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 @ConstructedBy(AppDatabaseConstructor::class)
 @Database(
     entities = [ContentEntity::class, ListEntity::class, PersonalRatingEntity::class],
-    version = 9
+    version = 10
 )
 abstract class AppDatabase :
     RoomDatabase(),

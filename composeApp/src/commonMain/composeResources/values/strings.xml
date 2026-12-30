@@ -58,7 +58,33 @@
     <string name="create_new_list_header">Create a new List</string>
     <string name="create_new_list_placeholder">NEW LIST NAME</string>
     <string name="create_new_list_button">Create</string>
-    <string name="delete_list_pop_up_item">Delete</string>
+    <string name="rename_list">Rename list</string>
+    <string name="save_list_button">Save</string>
+    <string name="edit_list">Edit list</string>
+    <string name="drag_to_reorder">Drag to reorder</string>
+    <plurals name="title_count">
+        <item quantity="one">%1$d title</item>
+        <item quantity="other">%1$d titles</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="one">%1$d movie</item>
+        <item quantity="other">%1$d movies</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="one">%1$d show</item>
+        <item quantity="other">%1$d shows</item>
+    </plurals>
+    <string name="edit_list_description">Edit %1$s</string>
+    <string name="card_options_description">Options for %1$s</string>
+    <string name="delete_list_menu_item">Delete list</string>
+    <string name="list_name_already_exists">That list name already exists</string>
+    <string name="move_to_top">Move to top</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="move_to_bottom">Move to bottom</string>
+    <string name="move_title">Move %1$s</string>
+    <string name="watchlist_sort_my_order">My order</string>
+    <string name="watchlist_sort_recently_added">Recently added</string>
     <string name="move_to_other_list_item">Move to other list</string>
     <string name="move_to_other_list_header">Move to</string>
     <string name="delete_list_display_title">Delete List</string>
