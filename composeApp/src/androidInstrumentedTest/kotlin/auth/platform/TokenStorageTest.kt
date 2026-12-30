@@ -1,5 +1,6 @@
 package auth.platform
 
+import android.content.Context
 import androidx.security.crypto.MasterKeys
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,6 +26,8 @@ class TokenStorageTest {
     @Test
     fun lostMasterKey_resetsStorageInsteadOfCrashing() {
         TokenStorage(context).saveTokens(tokens)
+        // saveTokens writes in the background. A late write would bring the old keyset back after the reset.
+        context.getSharedPreferences("cinetracker_auth", Context.MODE_PRIVATE).edit().commit()
         // Same state as a restored backup: the prefs file survives, the Keystore key does not.
         KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             .deleteEntry(MasterKeys.AES256_GCM_SPEC.keystoreAlias)
