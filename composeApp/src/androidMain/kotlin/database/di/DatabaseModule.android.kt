@@ -12,6 +12,7 @@ import database.migration.MIGRATION_4_5
 import database.migration.MIGRATION_5_6
 import database.migration.MIGRATION_6_7
 import database.migration.MIGRATION_7_8
+import database.migration.MIGRATION_8_9
 import features.watchlist.ui.model.DefaultLists
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
@@ -34,7 +35,8 @@ private fun createRoomDatabase(context: Context): AppDatabase = Room
         MIGRATION_4_5,
         MIGRATION_5_6,
         MIGRATION_6_7,
-        MIGRATION_7_8
+        MIGRATION_7_8,
+        MIGRATION_8_9
     )
     .setQueryCoroutineContext(Dispatchers.IO)
     .addCallback(roomCallback)

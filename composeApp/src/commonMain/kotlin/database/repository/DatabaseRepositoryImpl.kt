@@ -82,6 +82,9 @@ class DatabaseRepositoryImpl(
     }
 
     override suspend fun reinsertItem(contentEntity: ContentEntity) {
+        // The list may be gone by the time Undo is tapped, and the foreign key would throw.
+        if (listEntityDao.getAllSnapshot().none { it.listId == contentEntity.listId }) return
+        // No-op if the title was added again, thanks to the unique index.
         contentEntityDao.insert(contentEntity)
         syncService.requestUpload()
     }

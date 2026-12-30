@@ -119,3 +119,20 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         connection.execSQL("ALTER TABLE content_entity ADD COLUMN voteAverage REAL NOT NULL DEFAULT 0")
     }
 }
+
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(connection: SQLiteConnection) {
+        // Stale Undo could store a title twice in one list, which crashed that list. Keep the newest row.
+        connection.execSQL(
+            """
+            DELETE FROM content_entity WHERE contentEntityDbId NOT IN (
+                SELECT MAX(contentEntityDbId) FROM content_entity GROUP BY contentId, mediaType, listId
+            )
+            """
+        )
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS index_content_entity_contentId_mediaType_listId " +
+                "ON content_entity (contentId, mediaType, listId)"
+        )
+    }
+}

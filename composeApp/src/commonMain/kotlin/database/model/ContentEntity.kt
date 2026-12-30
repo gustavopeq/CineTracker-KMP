@@ -2,6 +2,7 @@ package database.model
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import common.util.platform.DateUtils
 
@@ -14,7 +15,8 @@ import common.util.platform.DateUtils
             childColumns = ["listId"],
             onDelete = ForeignKey.CASCADE
         )
-    ]
+    ],
+    indices = [Index(value = ["contentId", "mediaType", "listId"], unique = true)]
 )
 data class ContentEntity(
     @PrimaryKey(autoGenerate = true) val contentEntityDbId: Int = 0,

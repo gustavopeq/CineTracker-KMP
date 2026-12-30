@@ -157,10 +157,21 @@ class DatabaseRepositoryImplTest {
     @Test
     fun `reinsertItem inserts the given entity as-is`() = runTest {
         val entity = fakeContentEntity(contentId = 7, listId = 2)
+        coEvery { listEntityDao.getAllSnapshot() } returns listOf(fakeListEntity(2))
 
         repository.reinsertItem(entity)
 
         coVerify { contentEntityDao.insert(entity) }
+    }
+
+    @Test
+    fun `reinsertItem does nothing when the list was deleted`() = runTest {
+        coEvery { listEntityDao.getAllSnapshot() } returns listOf(fakeListEntity(1))
+
+        repository.reinsertItem(fakeContentEntity(contentId = 7, listId = 2))
+
+        coVerify(exactly = 0) { contentEntityDao.insert(any()) }
+        verify(exactly = 0) { syncService.requestUpload() }
     }
 
     // ── getAllItemsByListId ────────────────────────────────────────────────────

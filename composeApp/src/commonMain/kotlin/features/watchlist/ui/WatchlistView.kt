@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -231,6 +232,11 @@ private fun SnackbarLaunchedEffect(
     viewModel: WatchlistViewModel,
     tabList: List<WatchlistTabItem>
 ) {
+    // Leaving the screen cancels showSnackbar before it dismisses, which would bring back a stale Undo later.
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.onEvent(WatchlistEvent.OnSnackbarDismiss) }
+    }
+
     LaunchedEffect(snackbarState) {
         if (snackbarState.displaySnackbar.value) {
             val watchlistTabItem = tabList.find { it.listId == snackbarState.listId }

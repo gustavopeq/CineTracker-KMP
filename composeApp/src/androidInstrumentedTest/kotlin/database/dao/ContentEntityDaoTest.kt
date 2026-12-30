@@ -82,6 +82,15 @@ class ContentEntityDaoTest {
         assertEquals(1, dao.getAllItems(1).first().size)
     }
 
+    @Test
+    fun insert_ignoresSameTitleAddedTwiceToOneList() = runBlocking {
+        // Stale Undo: the old row comes back with its old key after the title was added again.
+        dao.insert(ContentEntity(contentEntityDbId = 2, contentId = 1, mediaType = "MOVIE", listId = 1, createdAt = 0))
+        dao.insert(ContentEntity(contentEntityDbId = 1, contentId = 1, mediaType = "MOVIE", listId = 1, createdAt = 0))
+
+        assertEquals(listOf(2), dao.getAllItems(1).first().map { it.contentEntityDbId })
+    }
+
     // ── delete ────────────────────────────────────────────────────────────────
 
     @Test
