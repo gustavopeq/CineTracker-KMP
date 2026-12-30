@@ -56,7 +56,8 @@ data class CloudListDownload(
 data class CloudContentDownload(
     @SerialName("content_id") val contentId: Int,
     @SerialName("media_type") val mediaType: String,
-    @SerialName("list_id") val listId: String,
+    // Null when the upload named a list that it did not include.
+    @SerialName("list_id") val listId: String? = null,
     @SerialName("created_at") val createdAt: Long,
     val title: String = "",
     @SerialName("poster_path") val posterPath: String? = null,

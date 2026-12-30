@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import database.dao.ContentEntityDao
+import database.dao.LibraryDao
 import database.dao.ListEntityDao
 import database.dao.PersonalRatingDao
 import database.model.ContentEntity
@@ -27,6 +28,7 @@ abstract class AppDatabase :
     abstract fun contentEntityDao(): ContentEntityDao
     abstract fun listEntityDao(): ListEntityDao
     abstract fun personalRatingDao(): PersonalRatingDao
+    abstract fun libraryDao(): LibraryDao
 
     override fun clearAllTables() {
         super.clearAllTables()

@@ -16,6 +16,18 @@ interface SettingsRepository {
     fun clearUserAvatar()
     fun hasLocalChanges(): Boolean
     fun setHasLocalChanges(value: Boolean)
+
+    /** User id whose account the local lists belong to; null for a guest or an install from before this was stored. */
+    fun getLocalDataOwner(): String?
+    fun setLocalDataOwner(userId: String?)
+
+    /** Fingerprint of the cloud backup that the local lists already include. */
+    fun getBackupHash(): String?
+    fun setBackupHash(hash: String?)
+
+    /** Fingerprint of an upload that may have reached the server without an answer. */
+    fun getSendingBackupHash(): String?
+    fun setSendingBackupHash(hash: String?)
     fun hasSeenAccountAnnouncement(): Boolean
     fun setAccountAnnouncementSeen()
 }

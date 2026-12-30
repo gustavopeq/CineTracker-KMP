@@ -9,7 +9,9 @@ import auth.model.UserPreferencesDto
 
 sealed class AuthResult<out T> {
     data class Success<T>(val data: T) : AuthResult<T>()
-    data class Error(val message: String) : AuthResult<Nothing>()
+
+    /** [statusCode] is null when the server gave no answer. */
+    data class Error(val message: String, val statusCode: Int? = null) : AuthResult<Nothing>()
 }
 
 interface SupabaseAuthService {

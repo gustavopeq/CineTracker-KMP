@@ -58,6 +58,7 @@ import features.watchlist.ui.Watchlist
 import features.watchlist.ui.components.CreateListBottomSheet
 import navigation.components.MainNavBar
 import navigation.components.MainNavBarItem
+import navigation.components.SyncNoticeHost
 import navigation.components.TopNavBar
 import navigation.components.navigateToTopLevelDestination
 import org.koin.compose.viewmodel.koinViewModel
@@ -238,6 +239,12 @@ private fun MainScaffoldScreen(rootNavController: NavHostController) {
         Scaffold(
             modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = {
+                SyncNoticeHost(
+                    mainViewModel = mainViewModel,
+                    goToAuth = { rootNavController.navigate(AuthGraphRoute) }
+                )
+            },
             topBar = {
                 TopNavBar(
                     currentDestination = currentDestination,

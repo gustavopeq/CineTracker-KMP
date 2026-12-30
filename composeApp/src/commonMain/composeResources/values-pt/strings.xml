@@ -260,4 +260,7 @@
     <string name="announcement_body">Salve com segurança suas listas e avaliações na nuvem. Suas coleções serão transferidas automaticamente, e você nunca vai perder nenhum item.</string>
     <string name="announcement_maybe_later">Talvez depois</string>
 
+    <string name="sync_backup_failed">Não foi possível fazer backup das suas listas.</string>
+    <string name="sync_sign_in_again">Entre novamente para continuar fazendo backup das suas listas.</string>
+
 </resources>

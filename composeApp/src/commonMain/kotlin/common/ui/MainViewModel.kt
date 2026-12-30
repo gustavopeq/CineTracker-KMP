@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import auth.model.AuthState
 import auth.repository.AuthRepository
+import auth.service.SyncNotice
+import auth.service.SyncService
 import common.domain.models.util.MediaType
 import common.domain.models.util.SortTypeItem
 import common.util.platform.AppNotifications
@@ -23,7 +25,8 @@ data class WatchlistSort(val mediaType: MediaType? = null, val ratingSort: Watch
 class MainViewModel(
     private val databaseRepository: DatabaseRepository,
     private val settingsRepository: SettingsRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val syncService: SyncService
 ) : ViewModel() {
 
     private val _hasSeenOnboarding = MutableStateFlow<Boolean?>(null)
@@ -33,6 +36,7 @@ class MainViewModel(
     val shouldShowNotificationDialog: StateFlow<Boolean> get() = _shouldShowNotificationDialog
 
     val authState: StateFlow<AuthState> = authRepository.authState
+    val syncNotice: StateFlow<SyncNotice?> = syncService.notice
 
     private val _shouldShowAnnouncement = MutableStateFlow(false)
     val shouldShowAnnouncement: StateFlow<Boolean> = _shouldShowAnnouncement.asStateFlow()
@@ -54,6 +58,14 @@ class MainViewModel(
             _shouldShowAnnouncement.value = true
         }
     }
+
+    fun onAppForegrounded() = syncService.retryPending()
+
+    fun onRetryBackup() {
+        viewModelScope.launch { syncService.sync() }
+    }
+
+    fun onSyncNoticeShown() = syncService.noticeShown()
 
     fun updateOnboardingUiState() {
         _hasSeenOnboarding.value = true

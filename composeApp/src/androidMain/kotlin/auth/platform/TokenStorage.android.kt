@@ -44,12 +44,13 @@ actual class TokenStorage(context: Context) {
     }
 
     actual fun saveTokens(tokens: AuthTokens) {
+        // commit, not apply: a lost refresh token cannot be asked for again.
         prefs?.edit()
             ?.putString(KEY_ACCESS_TOKEN, tokens.accessToken)
             ?.putString(KEY_REFRESH_TOKEN, tokens.refreshToken)
             ?.putString(KEY_USER_ID, tokens.userId)
             ?.putString(KEY_DISPLAY_NAME, tokens.displayName)
-            ?.apply()
+            ?.commit()
     }
 
     actual fun getAccessToken(): String? = prefs?.getString(KEY_ACCESS_TOKEN, null)

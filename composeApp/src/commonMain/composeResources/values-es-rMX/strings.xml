@@ -260,4 +260,7 @@
     <string name="announcement_body">Guarda de forma segura tus listas y calificaciones en la nube. Tus colecciones se transferirán automáticamente, así nunca perderás ni un solo elemento.</string>
     <string name="announcement_maybe_later">Quizás más tarde</string>
 
+    <string name="sync_backup_failed">No se pudieron respaldar tus listas.</string>
+    <string name="sync_sign_in_again">Vuelve a iniciar sesión para seguir respaldando tus listas.</string>
+
 </resources>

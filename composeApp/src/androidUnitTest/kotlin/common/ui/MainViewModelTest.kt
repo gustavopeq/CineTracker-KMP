@@ -3,6 +3,7 @@ package common.ui
 import androidx.compose.ui.text.input.TextFieldValue
 import auth.model.AuthState
 import auth.repository.AuthRepository
+import auth.service.SyncService
 import common.domain.models.util.MediaType
 import common.domain.models.util.SortTypeItem
 import common.util.platform.AppNotifications
@@ -45,6 +46,7 @@ class MainViewModelTest {
         every { setAccountAnnouncementSeen() } just runs
     }
     private val authRepository: AuthRepository = mockk(relaxUnitFun = true)
+    private val syncService: SyncService = mockk(relaxed = true)
     private val authStateFlow = MutableStateFlow<AuthState>(AuthState.LoggedOut)
     private val testDispatcher = StandardTestDispatcher()
 
@@ -61,7 +63,7 @@ class MainViewModelTest {
         unmockkAll()
     }
 
-    private fun createViewModel() = MainViewModel(databaseRepository, settingsRepository, authRepository)
+    private fun createViewModel() = MainViewModel(databaseRepository, settingsRepository, authRepository, syncService)
 
     // ── updateSortType ────────────────────────────────────────────────────────
 
@@ -222,7 +224,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository, syncService)
 
         assertTrue(viewModel.shouldShowAnnouncement.value)
     }
@@ -234,7 +236,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository, syncService)
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
     }
@@ -246,7 +248,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedIn("user-1", "Test"))
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository, syncService)
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
     }
@@ -258,7 +260,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository, syncService)
         viewModel.onAnnouncementDismiss()
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
@@ -272,7 +274,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository, syncService)
         viewModel.onAnnouncementCreateAccount()
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
@@ -297,7 +299,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository, syncService)
         viewModel.onAnnouncementCreateAccount()
         assertTrue(viewModel.pendingAuthNavigation.value)
 
@@ -320,7 +322,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository, syncService)
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
     }
@@ -332,5 +334,20 @@ class MainViewModelTest {
         val viewModel = createViewModel()
 
         assertFalse(viewModel.hasSeenOnboarding.value == true)
+    }
+
+    @Test
+    fun `returning to the app and retrying ask for a backup`() = runTest {
+        every { settingsRepository.hasCompletedOnboarding() } returns true
+        every { settingsRepository.areEngagementRemindersEnabled() } returns true
+        every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
+        val viewModel = createViewModel()
+
+        viewModel.onAppForegrounded()
+        viewModel.onRetryBackup()
+        advanceUntilIdle()
+
+        verify { syncService.retryPending() }
+        coVerify { syncService.sync() }
     }
 }

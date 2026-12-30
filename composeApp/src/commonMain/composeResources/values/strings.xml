@@ -259,4 +259,7 @@
     <string name="announcement_body">Securely save your custom lists and ratings in the cloud. Your collections will be automatically transferred, so you'll never lose a single item.</string>
     <string name="announcement_maybe_later">Maybe Later</string>
 
+    <string name="sync_backup_failed">Couldn't back up your lists.</string>
+    <string name="sync_sign_in_again">Sign in again to keep backing up your lists.</string>
+
 </resources>

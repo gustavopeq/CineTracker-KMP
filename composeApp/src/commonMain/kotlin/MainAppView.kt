@@ -15,6 +15,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.compose.rememberNavController
 import auth.platform.RecoveryHandler
 import coil3.annotation.ExperimentalCoilApi
@@ -41,6 +43,8 @@ fun MainAppView() {
         }
 
         val mainViewModel: MainViewModel = koinViewModel()
+        // App start and every return to the foreground.
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { mainViewModel.onAppForegrounded() }
         val hasSeenOnboarding by mainViewModel.hasSeenOnboarding.collectAsState()
 
         when (hasSeenOnboarding) {

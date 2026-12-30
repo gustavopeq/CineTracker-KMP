@@ -50,6 +50,22 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         settings.putBoolean(KEY_HAS_LOCAL_CHANGES, value)
     }
 
+    override fun getLocalDataOwner(): String? = settings.getStringOrNull(KEY_LOCAL_DATA_OWNER)
+
+    override fun setLocalDataOwner(userId: String?) = putOrRemove(KEY_LOCAL_DATA_OWNER, userId)
+
+    override fun getBackupHash(): String? = settings.getStringOrNull(KEY_BACKUP_HASH)
+
+    override fun setBackupHash(hash: String?) = putOrRemove(KEY_BACKUP_HASH, hash)
+
+    override fun getSendingBackupHash(): String? = settings.getStringOrNull(KEY_BACKUP_HASH_SENDING)
+
+    override fun setSendingBackupHash(hash: String?) = putOrRemove(KEY_BACKUP_HASH_SENDING, hash)
+
+    private fun putOrRemove(key: String, value: String?) {
+        if (value == null) settings.remove(key) else settings.putString(key, value)
+    }
+
     override fun hasSeenAccountAnnouncement(): Boolean = settings.getBoolean(KEY_ACCOUNT_ANNOUNCEMENT_SEEN, false)
 
     override fun setAccountAnnouncementSeen() {
@@ -64,6 +80,9 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         private const val KEY_APP_REGION = "app_region"
         private const val KEY_USER_AVATAR = "user_avatar"
         private const val KEY_HAS_LOCAL_CHANGES = "has_local_changes"
+        private const val KEY_LOCAL_DATA_OWNER = "local_data_owner"
+        private const val KEY_BACKUP_HASH = "backup_hash"
+        private const val KEY_BACKUP_HASH_SENDING = "backup_hash_sending"
         private const val KEY_ACCOUNT_ANNOUNCEMENT_SEEN = "account_announcement_seen"
     }
 }

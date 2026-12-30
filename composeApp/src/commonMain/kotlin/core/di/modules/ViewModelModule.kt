@@ -15,7 +15,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val viewModelModule = module {
-    single { MainViewModel(get(), get(), get()) }
+    single { MainViewModel(get(), get(), get(), get()) }
     viewModel { OnboardingViewModel(get()) }
     viewModel { HomeViewModel(get(), get(), get()) }
     viewModel { BrowseViewModel(get()) }

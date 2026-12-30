@@ -2,411 +2,472 @@ package auth.service
 
 import auth.model.CloudContentDownload
 import auth.model.CloudListDownload
-import auth.model.CloudRatingDownload
-import auth.model.UploadSnapshotRequest
-import auth.platform.TokenStorage
-import database.dao.ContentEntityDao
-import database.dao.ListEntityDao
-import database.dao.PersonalRatingDao
-import database.model.ContentEntity
-import database.model.ListEntity
-import database.model.PersonalRatingEntity
-import database.repository.SettingsRepository
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.coVerifyOrder
-import io.mockk.every
-import io.mockk.just
-import io.mockk.mockk
-import io.mockk.runs
-import io.mockk.slot
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncServiceImplTest {
 
-    private val authService: SupabaseAuthService = mockk()
-    private val tokenStorage: TokenStorage = mockk()
-    private val contentEntityDao: ContentEntityDao = mockk()
-    private val listEntityDao: ListEntityDao = mockk()
-    private val personalRatingDao: PersonalRatingDao = mockk()
-    private val settingsRepository: SettingsRepository = mockk(relaxUnitFun = true)
-    private val testScope = TestScope()
-
-    private lateinit var syncService: SyncServiceImpl
-
-    @Before
-    fun setUp() {
-        syncService = SyncServiceImpl(
-            authService = authService,
-            tokenStorage = tokenStorage,
-            contentEntityDao = contentEntityDao,
-            listEntityDao = listEntityDao,
-            personalRatingDao = personalRatingDao,
-            settingsRepository = settingsRepository,
-            scope = testScope
-        )
+    private fun syncTest(block: suspend TestScope.(FakeSupabase, TestPhone) -> Unit) = runTest {
+        val server = FakeSupabase(StandardTestDispatcher(testScheduler))
+        block(server, TestPhone(server, this))
     }
 
-    // region performUpload
+    private fun TestScope.phone(server: FakeSupabase) = TestPhone(server, this)
+
+    // region sign-in
 
     @Test
-    fun `performUpload reads all DAOs and calls uploadSnapshot`() = runTest {
-        val lists = listOf(ListEntity(listId = 1, listName = "watchlist", isDefault = true))
-        val content = listOf(ContentEntity(contentId = 100, mediaType = "MOVIE", listId = 1, createdAt = 1000L))
-        val ratings = listOf(PersonalRatingEntity(contentId = 100, mediaType = "MOVIE", rating = 8.5f))
+    fun `guest lists are uploaded when the account has no backup`() = syncTest { server, phone ->
+        phone.add(1)
 
-        coEvery { listEntityDao.getAllSnapshot() } returns lists
-        coEvery { contentEntityDao.getAllSnapshot() } returns content
-        coEvery { personalRatingDao.getAllSnapshot() } returns ratings
-        coEvery { authService.uploadSnapshot(any(), any()) } returns AuthResult.Success(Unit)
+        phone.signIn(ANA)
 
-        val result = syncService.performUpload("test-token")
-
-        assertIs<AuthResult.Success<Unit>>(result)
-        val requestSlot = slot<UploadSnapshotRequest>()
-        coVerify { authService.uploadSnapshot("test-token", capture(requestSlot)) }
-        assertEquals(1, requestSlot.captured.lists.size)
-        assertEquals(1, requestSlot.captured.content.size)
-        assertEquals(1, requestSlot.captured.ratings.size)
-        assertEquals(1, requestSlot.captured.lists[0].localListId)
-        assertEquals(100, requestSlot.captured.content[0].contentId)
-        assertEquals(8.5f, requestSlot.captured.ratings[0].rating)
+        assertEquals(setOf(1), server.titles(ANA))
+        assertEquals(setOf(1), phone.titles())
+        assertEquals(ANA, phone.owner)
+        assertEquals(false, phone.hasChanges)
     }
 
     @Test
-    fun `performUpload returns error on service failure`() = runTest {
-        coEvery { listEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { contentEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { personalRatingDao.getAllSnapshot() } returns emptyList()
-        coEvery { authService.uploadSnapshot(any(), any()) } returns AuthResult.Error("Network error")
+    fun `an empty phone downloads the backup without uploading`() = syncTest { server, phone ->
+        seed(server, ANA, 1, 2)
+        val uploads = server.uploads
 
-        val result = syncService.performUpload("test-token")
+        phone.signIn(ANA)
+
+        assertEquals(setOf(1, 2), phone.titles())
+        assertEquals(uploads, server.uploads)
+    }
+
+    @Test
+    fun `guest lists and the backup are merged`() = syncTest { server, phone ->
+        seed(server, ANA, 1)
+        phone.add(2)
+
+        phone.signIn(ANA)
+
+        assertEquals(setOf(1, 2), phone.titles())
+        assertEquals(setOf(1, 2), server.titles(ANA))
+    }
+
+    @Test
+    fun `an install without a stored backup fingerprint merges`() = syncTest { server, phone ->
+        seed(server, ANA, 1)
+        phone.owner = ANA
+        phone.add(2)
+
+        phone.signIn(ANA)
+
+        assertEquals(setOf(1, 2), server.titles(ANA))
+    }
+
+    @Test
+    fun `a failed read on a clean phone does not overwrite the backup`() = syncTest { server, phone ->
+        seed(server, ANA, 1, 2)
+        val uploads = server.uploads
+        server.failReads = true
+
+        val result = phone.signIn(ANA)
 
         assertIs<AuthResult.Error>(result)
-        assertEquals("Network error", result.message)
+        assertEquals(SyncNotice.BACKUP_FAILED, phone.sync.notice.value)
+        assertEquals(uploads, server.uploads)
+        assertEquals(setOf(1, 2), server.titles(ANA))
+    }
+
+    @Test
+    fun `a backup that does not fit together changes nothing`() = syncTest { server, phone ->
+        server.backups[ANA] = FakeSupabase.Backup(
+            lists = listOf(CloudListDownload("new-id", 1, "watchlist", true)),
+            content = listOf(CloudContentDownload(1, "MOVIE", listId = "old-id", createdAt = 1L))
+        )
+        phone.add(2)
+
+        assertIs<AuthResult.Error>(phone.signIn(ANA))
+
+        assertEquals(setOf(2), phone.titles())
+        assertEquals(0, server.uploads)
+    }
+
+    @Test
+    fun `a backup larger than one answer is read completely`() = syncTest { server, phone ->
+        seed(server, ANA, 1, 2, 3, 4, 5)
+        server.maxRows = 2
+
+        phone.signIn(ANA)
+
+        assertEquals(setOf(1, 2, 3, 4, 5), phone.titles())
     }
 
     // endregion
 
-    // region performDownload
+    // region two phones
 
     @Test
-    fun `performDownload clears local data and inserts cloud data`() = runTest {
-        val cloudLists = listOf(
-            CloudListDownload(id = "uuid-1", localListId = 1, listName = "watchlist", isDefault = true)
-        )
-        val cloudContent = listOf(
-            CloudContentDownload(
-                contentId = 100,
-                mediaType = "MOVIE",
-                listId = "uuid-1",
-                createdAt = 1000L,
-                title = "Movie",
-                posterPath = "/poster.jpg",
-                voteAverage = 7.5f
-            )
-        )
-        val cloudRatings = listOf(
-            CloudRatingDownload(contentId = 100, mediaType = "MOVIE", rating = 8.0f)
-        )
+    fun `a phone with nothing new takes the changes of the other phone, deletions included`() =
+        syncTest { server, phone ->
+            val other = phone(server)
+            phone.add(1)
+            phone.add(2)
+            phone.signIn(ANA)
+            other.signIn(ANA)
+            other.remove(1)
+            advanceUntilIdle()
 
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Success(cloudLists)
-        coEvery { authService.fetchCloudContent("token", "user-1") } returns AuthResult.Success(cloudContent)
-        coEvery { authService.fetchCloudRatings("token", "user-1") } returns AuthResult.Success(cloudRatings)
-        coEvery { listEntityDao.deleteAll() } just runs
-        coEvery { personalRatingDao.deleteAll() } just runs
-        coEvery { listEntityDao.insertAll(any()) } just runs
-        coEvery { contentEntityDao.insertAll(any()) } just runs
-        coEvery { personalRatingDao.insertAll(any()) } just runs
+            phone.sync.sync()
 
-        val result = syncService.performDownload("token", "user-1")
-
-        assertIs<AuthResult.Success<Unit>>(result)
-        coVerifyOrder {
-            listEntityDao.deleteAll()
-            personalRatingDao.deleteAll()
-            listEntityDao.insertAll(any())
-            contentEntityDao.insertAll(any())
-            personalRatingDao.insertAll(any())
+            assertEquals(setOf(2), phone.titles())
         }
-        coVerify { listEntityDao.insertAll(match { it.size == 1 && it[0].listId == 1 }) }
-        coVerify { contentEntityDao.insertAll(match { it.size == 1 && it[0].contentId == 100 && it[0].listId == 1 }) }
-        coVerify { personalRatingDao.insertAll(match { it.size == 1 && it[0].rating == 8.0f }) }
-    }
 
     @Test
-    fun `performDownload skips content with unmapped list IDs`() = runTest {
-        val cloudLists = listOf(
-            CloudListDownload(id = "uuid-1", localListId = 1, listName = "watchlist", isDefault = true)
-        )
-        val cloudContent = listOf(
-            CloudContentDownload(
-                contentId = 100,
-                mediaType = "MOVIE",
-                listId = "uuid-unknown",
-                createdAt = 1000L,
-                title = "Orphan"
-            )
-        )
+    fun `an out-of-date phone does not wipe what the other phone added`() = syncTest { server, phone ->
+        val other = phone(server)
+        phone.signIn(ANA)
+        other.signIn(ANA)
+        other.add(1)
+        advanceUntilIdle()
 
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Success(cloudLists)
-        coEvery { authService.fetchCloudContent("token", "user-1") } returns AuthResult.Success(cloudContent)
-        coEvery { authService.fetchCloudRatings("token", "user-1") } returns AuthResult.Success(emptyList())
-        coEvery { listEntityDao.deleteAll() } just runs
-        coEvery { personalRatingDao.deleteAll() } just runs
-        coEvery { listEntityDao.insertAll(any()) } just runs
-        coEvery { contentEntityDao.insertAll(any()) } just runs
-        coEvery { personalRatingDao.insertAll(any()) } just runs
+        phone.add(2)
+        advanceUntilIdle()
 
-        syncService.performDownload("token", "user-1")
-
-        coVerify { contentEntityDao.insertAll(match { it.isEmpty() }) }
-    }
-
-    @Test
-    fun `performDownload returns error when fetch lists fails`() = runTest {
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Error("Failed")
-
-        val result = syncService.performDownload("token", "user-1")
-
-        assertIs<AuthResult.Error>(result)
+        assertEquals(setOf(1, 2), server.titles(ANA))
+        assertEquals(setOf(1, 2), phone.titles())
     }
 
     // endregion
 
-    // region hasCloudData
+    // region edits
 
     @Test
-    fun `hasCloudData returns true when cloud lists exist`() = runTest {
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Success(
-            listOf(CloudListDownload(id = "uuid-1", localListId = 1, listName = "watchlist", isDefault = true))
-        )
+    fun `an edit is uploaded after the delay`() = syncTest { server, phone ->
+        phone.signIn(ANA)
 
-        assertTrue(syncService.hasCloudData("token", "user-1"))
+        phone.add(1)
+        advanceUntilIdle()
+
+        assertEquals(setOf(1), server.titles(ANA))
+        assertEquals(false, phone.hasChanges)
     }
 
     @Test
-    fun `hasCloudData returns false when no cloud lists`() = runTest {
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Success(emptyList())
+    fun `a deletion is not brought back`() = syncTest { server, phone ->
+        phone.add(1)
+        phone.signIn(ANA)
 
-        assertFalse(syncService.hasCloudData("token", "user-1"))
+        phone.remove(1)
+        advanceUntilIdle()
+        phone.sync.sync()
+
+        assertEquals(emptySet(), server.titles(ANA))
+        assertEquals(emptySet(), phone.titles())
     }
 
     @Test
-    fun `hasCloudData returns false on error`() = runTest {
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Error("Failed")
+    fun `a deletion survives an upload whose answer was lost`() = syncTest { server, phone ->
+        phone.add(1)
+        phone.add(2)
+        phone.signIn(ANA)
+        server.loseUploadAnswer = true
+        phone.remove(1)
+        advanceUntilIdle()
+        server.loseUploadAnswer = false
 
-        assertFalse(syncService.hasCloudData("token", "user-1"))
+        phone.remove(2)
+        advanceUntilIdle()
+
+        assertEquals(emptySet(), server.titles(ANA))
+        assertEquals(emptySet(), phone.titles())
+    }
+
+    @Test
+    fun `an edit made during an upload is uploaded next`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        val gate = CompletableDeferred<Unit>()
+        server.uploadGate = gate
+        phone.add(1)
+        advanceTimeBy(DEBOUNCE + 1)
+        runCurrent()
+
+        phone.add(2)
+        server.uploadGate = null
+        gate.complete(Unit)
+        runCurrent()
+
+        assertTrue(phone.hasChanges)
+        advanceUntilIdle()
+        assertEquals(setOf(1, 2), server.titles(ANA))
+        assertEquals(false, phone.hasChanges)
+    }
+
+    @Test
+    fun `a background failure is reported once and cleared by the next success`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        server.failUploads = true
+        phone.add(1)
+        advanceUntilIdle()
+        assertEquals(SyncNotice.BACKUP_FAILED, phone.sync.notice.value)
+        phone.sync.noticeShown()
+
+        phone.add(2)
+        advanceUntilIdle()
+        assertNull(phone.sync.notice.value)
+
+        server.failUploads = false
+        phone.sync.retryPending()
+        advanceUntilIdle()
+        assertEquals(setOf(1, 2), server.titles(ANA))
+    }
+
+    @Test
+    fun `retryPending does nothing when everything is backed up`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        val requests = server.requests.size
+
+        phone.sync.retryPending()
+        advanceUntilIdle()
+
+        assertEquals(requests, server.requests.size)
     }
 
     // endregion
 
-    // region requestUpload
+    // region session
 
     @Test
-    fun `requestUpload sets hasLocalChanges and triggers upload`() = testScope.runTest {
-        every { tokenStorage.getAccessToken() } returns "test-token"
-        coEvery { listEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { contentEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { personalRatingDao.getAllSnapshot() } returns emptyList()
-        coEvery { authService.uploadSnapshot(any(), any()) } returns AuthResult.Success(Unit)
+    fun `an expired token is refreshed and the edit uploaded`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        server.expireAccessTokens()
 
-        syncService.requestUpload()
+        phone.add(1)
         advanceUntilIdle()
 
-        coVerify { settingsRepository.setHasLocalChanges(true) }
-        coVerify { authService.uploadSnapshot("test-token", any()) }
-        coVerify { settingsRepository.setHasLocalChanges(false) }
+        assertEquals(setOf(1), server.titles(ANA))
+        assertEquals(1, server.refreshes)
     }
 
     @Test
-    fun `requestUpload skips when no access token`() = testScope.runTest {
-        every { tokenStorage.getAccessToken() } returns null
+    fun `two requests rejected at once refresh only once`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        server.expireAccessTokens()
 
-        syncService.requestUpload()
-        advanceUntilIdle()
+        val first = async { phone.session.authorized(ANA) { phone.service.fetchCloudLists(it, ANA) } }
+        val second = async { phone.session.authorized(ANA) { phone.service.fetchCloudRatings(it, ANA) } }
 
-        coVerify { settingsRepository.setHasLocalChanges(true) }
-        coVerify(exactly = 0) { authService.uploadSnapshot(any(), any()) }
+        assertIs<AuthResult.Success<*>>(first.await())
+        assertIs<AuthResult.Success<*>>(second.await())
+        assertEquals(1, server.refreshes)
     }
 
     @Test
-    fun `requestUpload does not clear flag on failure`() = testScope.runTest {
-        every { tokenStorage.getAccessToken() } returns "test-token"
-        coEvery { listEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { contentEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { personalRatingDao.getAllSnapshot() } returns emptyList()
-        coEvery { authService.uploadSnapshot(any(), any()) } returns AuthResult.Error("Failed")
+    fun `a rejected refresh signs out and keeps the lists`() = syncTest { server, phone ->
+        var signedOut = false
+        phone.session.onSignedOut = { signedOut = true }
+        phone.signIn(ANA)
+        server.revokeSessions()
 
-        syncService.requestUpload()
+        phone.add(1)
         advanceUntilIdle()
 
-        coVerify { settingsRepository.setHasLocalChanges(true) }
-        coVerify(exactly = 0) { settingsRepository.setHasLocalChanges(false) }
+        assertTrue(signedOut)
+        assertNull(phone.tokens)
+        assertEquals(SyncNotice.SIGN_IN_AGAIN, phone.sync.notice.value)
+        assertEquals(setOf(1), phone.titles())
+        assertEquals(ANA, phone.owner)
+
+        phone.signIn(ANA)
+        assertEquals(setOf(1), server.titles(ANA))
     }
 
     @Test
-    fun `requestUpload debounces multiple rapid calls`() = testScope.runTest {
-        every { tokenStorage.getAccessToken() } returns "test-token"
-        coEvery { listEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { contentEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { personalRatingDao.getAllSnapshot() } returns emptyList()
-        coEvery { authService.uploadSnapshot(any(), any()) } returns AuthResult.Success(Unit)
+    fun `being offline keeps the session`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        server.expireAccessTokens()
+        server.offline = true
 
-        syncService.requestUpload()
-        syncService.requestUpload()
-        syncService.requestUpload()
+        phone.add(1)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { authService.uploadSnapshot(any(), any()) }
+        assertNotNull(phone.tokens)
+        assertTrue(phone.hasChanges)
     }
 
     // endregion
 
-    // region performDownload additional
+    // region sign-out
 
     @Test
-    fun `performDownload returns error when fetch content fails`() = runTest {
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Success(
-            listOf(CloudListDownload(id = "uuid-1", localListId = 1, listName = "watchlist", isDefault = true))
-        )
-        coEvery { authService.fetchCloudContent("token", "user-1") } returns AuthResult.Error("Content failed")
+    fun `sign-out right after an edit backs it up, then clears the phone`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        phone.add(1)
 
-        val result = syncService.performDownload("token", "user-1")
+        phone.sync.signOut()
+        advanceUntilIdle()
 
-        assertIs<AuthResult.Error>(result)
-        assertEquals("Content failed", (result as AuthResult.Error).message)
+        assertEquals(setOf(1), server.titles(ANA))
+        assertEquals(emptySet(), phone.titles())
+        assertNull(phone.tokens)
+        assertNull(phone.owner)
     }
 
     @Test
-    fun `performDownload returns error when fetch ratings fails`() = runTest {
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Success(
-            listOf(CloudListDownload(id = "uuid-1", localListId = 1, listName = "watchlist", isDefault = true))
-        )
-        coEvery { authService.fetchCloudContent("token", "user-1") } returns AuthResult.Success(emptyList())
-        coEvery { authService.fetchCloudRatings("token", "user-1") } returns AuthResult.Error("Ratings failed")
+    fun `sign-out ends only this session`() = syncTest { server, phone ->
+        phone.signIn(ANA)
 
-        val result = syncService.performDownload("token", "user-1")
+        phone.sync.signOut()
 
-        assertIs<AuthResult.Error>(result)
-        assertEquals("Ratings failed", (result as AuthResult.Error).message)
+        val logout = server.requests.single { it.url.encodedPath.endsWith("logout") }
+        assertEquals("local", logout.url.parameters["scope"])
     }
 
     @Test
-    fun `performDownload sets hasLocalChanges to false on success`() = runTest {
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Success(emptyList())
-        coEvery { authService.fetchCloudContent("token", "user-1") } returns AuthResult.Success(emptyList())
-        coEvery { authService.fetchCloudRatings("token", "user-1") } returns AuthResult.Success(emptyList())
-        coEvery { listEntityDao.deleteAll() } just runs
-        coEvery { personalRatingDao.deleteAll() } just runs
-        coEvery { listEntityDao.insertAll(any()) } just runs
-        coEvery { contentEntityDao.insertAll(any()) } just runs
-        coEvery { personalRatingDao.insertAll(any()) } just runs
+    fun `sign-out with an expired token keeps the newer title`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        server.expireAccessTokens()
+        phone.add(1)
 
-        syncService.performDownload("token", "user-1")
+        phone.sync.signOut()
+        phone.signIn(ANA)
 
-        coVerify { settingsRepository.setHasLocalChanges(false) }
+        assertEquals(setOf(1), phone.titles())
+        assertEquals(setOf(1), server.titles(ANA))
     }
 
     @Test
-    fun `performDownload maps multiple lists with correct IDs`() = runTest {
-        val cloudLists = listOf(
-            CloudListDownload(id = "uuid-1", localListId = 1, listName = "watchlist", isDefault = true),
-            CloudListDownload(id = "uuid-2", localListId = 2, listName = "watched", isDefault = true),
-            CloudListDownload(id = "uuid-3", localListId = 3, listName = "custom", isDefault = false)
-        )
-        val cloudContent = listOf(
-            CloudContentDownload(
-                contentId = 100,
-                mediaType = "MOVIE",
-                listId = "uuid-1",
-                createdAt = 1000L,
-                title = "Movie 1"
-            ),
-            CloudContentDownload(
-                contentId = 200,
-                mediaType = "SHOW",
-                listId = "uuid-2",
-                createdAt = 2000L,
-                title = "Show 1"
-            ),
-            CloudContentDownload(
-                contentId = 300,
-                mediaType = "MOVIE",
-                listId = "uuid-3",
-                createdAt = 3000L,
-                title = "Movie 2"
-            )
-        )
+    fun `sign-out after a failed upload keeps the change on the phone`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        server.failUploads = true
+        phone.add(1)
+        advanceUntilIdle()
 
-        coEvery { authService.fetchCloudLists("token", "user-1") } returns AuthResult.Success(cloudLists)
-        coEvery { authService.fetchCloudContent("token", "user-1") } returns AuthResult.Success(cloudContent)
-        coEvery { authService.fetchCloudRatings("token", "user-1") } returns AuthResult.Success(emptyList())
-        coEvery { listEntityDao.deleteAll() } just runs
-        coEvery { personalRatingDao.deleteAll() } just runs
-        coEvery { listEntityDao.insertAll(any()) } just runs
-        coEvery { contentEntityDao.insertAll(any()) } just runs
-        coEvery { personalRatingDao.insertAll(any()) } just runs
+        phone.sync.signOut()
 
-        syncService.performDownload("token", "user-1")
-
-        coVerify {
-            contentEntityDao.insertAll(
-                match { entities ->
-                    entities.size == 3 &&
-                        entities[0].contentId == 100 &&
-                        entities[0].listId == 1 &&
-                        entities[1].contentId == 200 &&
-                        entities[1].listId == 2 &&
-                        entities[2].contentId == 300 &&
-                        entities[2].listId == 3
-                }
-            )
-        }
+        assertEquals(setOf(1), phone.titles())
+        server.failUploads = false
+        phone.signIn(ANA)
+        assertEquals(setOf(1), server.titles(ANA))
     }
 
     @Test
-    fun `performUpload sends empty snapshot when no local data`() = runTest {
-        coEvery { listEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { contentEntityDao.getAllSnapshot() } returns emptyList()
-        coEvery { personalRatingDao.getAllSnapshot() } returns emptyList()
-        coEvery { authService.uploadSnapshot(any(), any()) } returns AuthResult.Success(Unit)
+    fun `sign-out during an upload waits for it`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        val gate = CompletableDeferred<Unit>()
+        server.uploadGate = gate
+        phone.add(1)
+        advanceTimeBy(DEBOUNCE + 1)
+        runCurrent()
 
-        val result = syncService.performUpload("test-token")
+        val signOut = async { phone.sync.signOut() }
+        runCurrent()
+        assertNotNull(phone.tokens)
+        server.uploadGate = null
+        gate.complete(Unit)
+        signOut.await()
+
+        assertEquals(setOf(1), server.titles(ANA))
+        assertEquals(emptySet(), phone.titles())
+    }
+
+    @Test
+    fun `sign-out during a refresh leaves no session behind`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        server.expireAccessTokens()
+        val gate = CompletableDeferred<Unit>()
+        server.refreshGate = gate
+        phone.add(1)
+        advanceTimeBy(DEBOUNCE + 1)
+        runCurrent()
+
+        val signOut = async { phone.sync.signOut() }
+        runCurrent()
+        gate.complete(Unit)
+        signOut.await()
+        advanceUntilIdle()
+
+        assertNull(phone.tokens)
+        assertEquals(setOf(1), server.titles(ANA))
+    }
+
+    // endregion
+
+    // region accounts
+
+    @Test
+    fun `lists that could not be backed up never reach another account`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        server.offline = true
+        phone.add(1)
+        advanceUntilIdle()
+        phone.sync.signOut()
+        server.offline = false
+
+        phone.signIn(BEN)
+
+        assertEquals(emptySet(), phone.titles())
+        assertEquals(emptySet(), server.titles(BEN))
+
+        phone.sync.signOut()
+        phone.signIn(ANA)
+
+        assertEquals(setOf(1), phone.titles())
+        assertEquals(setOf(1), server.titles(ANA))
+        assertTrue(phone.stash.files.isEmpty())
+    }
+
+    @Test
+    fun `deleting the account clears the phone`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        phone.add(1)
+        server.expireAccessTokens()
+
+        val result = phone.sync.deleteAccount()
+        advanceUntilIdle()
 
         assertIs<AuthResult.Success<Unit>>(result)
-        val requestSlot = slot<UploadSnapshotRequest>()
-        coVerify { authService.uploadSnapshot("test-token", capture(requestSlot)) }
-        assertTrue(requestSlot.captured.lists.isEmpty())
-        assertTrue(requestSlot.captured.content.isEmpty())
-        assertTrue(requestSlot.captured.ratings.isEmpty())
+        assertEquals(listOf(ANA), server.deletedAccounts)
+        assertEquals(emptySet(), phone.titles())
+        assertNull(phone.tokens)
+        assertNull(phone.owner)
     }
-
-    // endregion
-
-    // region requestUpload additional
 
     @Test
-    fun `requestUpload handles exception without clearing flag`() = testScope.runTest {
-        every { tokenStorage.getAccessToken() } returns "test-token"
-        coEvery { listEntityDao.getAllSnapshot() } throws RuntimeException("DB error")
+    fun `a failed account deletion keeps everything`() = syncTest { server, phone ->
+        phone.signIn(ANA)
+        phone.add(1)
+        server.offline = true
 
-        syncService.requestUpload()
-        advanceUntilIdle()
+        assertIs<AuthResult.Error>(phone.sync.deleteAccount())
 
-        coVerify { settingsRepository.setHasLocalChanges(true) }
-        coVerify(exactly = 0) { settingsRepository.setHasLocalChanges(false) }
+        assertEquals(setOf(1), phone.titles())
+        assertNotNull(phone.tokens)
     }
 
     // endregion
+
+    /** Fills the backup of [userId] as another phone would. */
+    private suspend fun TestScope.seed(server: FakeSupabase, userId: String, vararg titles: Int) {
+        val other = phone(server)
+        titles.forEach { other.add(it) }
+        other.signIn(userId)
+        advanceUntilIdle()
+    }
+
+    private companion object {
+        const val ANA = "ana"
+        const val BEN = "ben"
+        const val DEBOUNCE = 2_000L
+    }
 }
