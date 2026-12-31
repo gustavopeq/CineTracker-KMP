@@ -19,6 +19,8 @@ import database.repository.PersonalRatingRepository
 import features.details.state.DetailsState
 import features.settings.domain.SettingsInteractor
 import features.watchlist.domain.ListInteractor
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import network.models.content.common.BaseContentResponse
 import network.models.content.common.MovieResponse
@@ -43,20 +45,22 @@ class DetailsInteractor(
     companion object {
         private const val TAG = "DetailsInteractor"
     }
-    suspend fun getContentDetailsById(contentId: Int, mediaType: MediaType): DetailsState {
+    suspend fun getContentDetailsById(contentId: Int, mediaType: MediaType): DetailsState = coroutineScope {
         val detailsState = DetailsState()
         val language = settingsInteractor.getAppLanguage()
+        val providers = async { getStreamingProviders(contentId, mediaType) }
         val result = when (mediaType) {
             MediaType.MOVIE -> movieRepository.getMovieDetailsById(contentId, language = language)
             MediaType.SHOW -> showRepository.getShowDetailsById(contentId, language = language)
             MediaType.PERSON -> personRepository.getPersonDetailsById(contentId, language = language)
-            else -> return detailsState
+            else -> return@coroutineScope detailsState
         }
 
         result.collect { response ->
             when (response) {
                 is Right -> {
                     Logger.e(TAG) { "getContentDetailsById failed with error: ${response.error}" }
+                    providers.cancel()
                     detailsState.setError(errorCode = response.error.code)
                 }
                 is Left -> {
@@ -71,7 +75,7 @@ class DetailsInteractor(
                         }
                     }
 
-                    val streamProviders = getStreamingProviders(contentId, mediaType)
+                    val streamProviders = providers.await()
                     if (streamProviders.isNotEmpty()) {
                         detailsState.detailsInfo.value = detailsState.detailsInfo.value?.copy(
                             streamProviders = streamProviders
@@ -81,7 +85,7 @@ class DetailsInteractor(
             }
         }
 
-        return detailsState
+        detailsState
     }
 
     suspend fun getContentCastById(contentId: Int, mediaType: MediaType): DetailsState {

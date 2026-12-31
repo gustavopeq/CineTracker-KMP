@@ -58,7 +58,33 @@
     <string name="create_new_list_header">Create a new List</string>
     <string name="create_new_list_placeholder">NEW LIST NAME</string>
     <string name="create_new_list_button">Create</string>
-    <string name="delete_list_pop_up_item">Delete</string>
+    <string name="rename_list">Rename list</string>
+    <string name="save_list_button">Save</string>
+    <string name="edit_list">Edit list</string>
+    <string name="drag_to_reorder">Drag to reorder</string>
+    <plurals name="title_count">
+        <item quantity="one">%1$d title</item>
+        <item quantity="other">%1$d titles</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="one">%1$d movie</item>
+        <item quantity="other">%1$d movies</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="one">%1$d show</item>
+        <item quantity="other">%1$d shows</item>
+    </plurals>
+    <string name="edit_list_description">Edit %1$s</string>
+    <string name="card_options_description">Options for %1$s</string>
+    <string name="delete_list_menu_item">Delete list</string>
+    <string name="list_name_already_exists">That list name already exists</string>
+    <string name="move_to_top">Move to top</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="move_to_bottom">Move to bottom</string>
+    <string name="move_title">Move %1$s</string>
+    <string name="watchlist_sort_my_order">My order</string>
+    <string name="watchlist_sort_recently_added">Recently added</string>
     <string name="move_to_other_list_item">Move to other list</string>
     <string name="move_to_other_list_header">Move to</string>
     <string name="delete_list_display_title">Delete List</string>
@@ -134,6 +160,10 @@
     <string name="october">October</string>
     <string name="november">November</string>
     <string name="december">December</string>
+    <string name="full_date">%1$s %2$d, %3$s</string>
+    <string name="runtime_hours_minutes">%1$dh %2$dm</string>
+    <string name="runtime_hours">%1$dh</string>
+    <string name="runtime_minutes">%1$dm</string>
     <string name="manage_other_lists_popup_menu">Manage other lists</string>
     <string name="manage_other_lists_header">Add or Remove from lists</string>
 
@@ -142,6 +172,7 @@
     <string name="try_again_button">Try Again</string>
     <string name="snackbar_item_added_in_list">Added to %1$s</string>
     <string name="snackbar_item_removed_from_list">Removed from %1$s</string>
+    <string name="snackbar_items_removed_from_list">%1$d titles removed from %2$s</string>
     <string name="snackbar_item_moved_to_list">Moved to %1$s</string>
     <string name="snackbar_undo_text">Undo</string>
     <string name="undefined_ratings">N/A</string>
@@ -257,5 +288,8 @@
     <string name="announcement_title_accent">preserved.</string>
     <string name="announcement_body">Securely save your custom lists and ratings in the cloud. Your collections will be automatically transferred, so you'll never lose a single item.</string>
     <string name="announcement_maybe_later">Maybe Later</string>
+
+    <string name="sync_backup_failed">Couldn't back up your lists.</string>
+    <string name="sync_sign_in_again">Sign in again to keep backing up your lists.</string>
 
 </resources>

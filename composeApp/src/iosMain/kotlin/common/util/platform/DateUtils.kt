@@ -5,7 +5,7 @@ import platform.Foundation.NSCalendarUnitMonth
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
-import platform.Foundation.currentLocale
+import platform.Foundation.localeWithLocaleIdentifier
 import platform.Foundation.timeIntervalSince1970
 
 actual object DateUtils {
@@ -14,7 +14,7 @@ actual object DateUtils {
 
         val dateFormatter = NSDateFormatter().apply {
             dateFormat = "yyyy-MM-dd"
-            locale = NSLocale.currentLocale
+            locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
         }
         val releaseDateGte = dateFormatter.stringFromDate(NSDate())
         val releaseDateLte = calendar.dateByAddingUnit(

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,16 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,11 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cinetracker_kmp.composeapp.generated.resources.Res
-import cinetracker_kmp.composeapp.generated.resources.ic_delete
+import cinetracker_kmp.composeapp.generated.resources.card_options_description
 import cinetracker_kmp.composeapp.generated.resources.ic_more_options
 import cinetracker_kmp.composeapp.generated.resources.movie_tag
 import cinetracker_kmp.composeapp.generated.resources.show_tag
@@ -46,12 +42,10 @@ import common.ui.components.NetworkImage
 import common.ui.components.PersonalRatingComponent
 import common.ui.components.RatingComponent
 import common.ui.theme.MainBarGreyColor
-import common.ui.theme.PrimaryRedColor
 import common.ui.theme.PrimaryYellowColor_90
 import common.util.Constants.BASE_500_IMAGE_URL
 import common.util.UiConstants.BROWSE_CARD_DEFAULT_ELEVATION
 import common.util.UiConstants.DEFAULT_PADDING
-import common.util.UiConstants.LARGE_MARGIN
 import common.util.UiConstants.MEDIA_TYPE_TAG_CORNER_SIZE
 import common.util.UiConstants.POSTER_ASPECT_RATIO_MULTIPLY
 import common.util.UiConstants.SMALL_PADDING
@@ -61,7 +55,6 @@ import common.util.platform.StringFormat
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WatchlistCard(
     title: String,
@@ -71,7 +64,12 @@ fun WatchlistCard(
     mediaType: MediaType,
     selectedList: Int,
     allLists: List<WatchlistTabItem>,
+    removeLabel: String,
+    isSwipeActive: Boolean,
+    onSwipeActivate: () -> Unit,
+    onSwipeDeactivate: () -> Unit,
     onCardClick: () -> Unit,
+    onMoreOptionsClick: () -> Unit,
     onRemoveClick: () -> Unit,
     onMoveItemToList: (Int) -> Unit
 ) {
@@ -79,67 +77,33 @@ fun WatchlistCard(
     val imageWidth = WATCHLIST_IMAGE_WIDTH.dp
     val imageHeight = imageWidth * POSTER_ASPECT_RATIO_MULTIPLY
 
-    var showPopupMenu by remember { mutableStateOf(false) }
+    var showPopupMenu by remember { mutableStateOf<Boolean?>(null) }
     val updatePopUpMenuVisibility: (Boolean) -> Unit = { isVisible ->
         showPopupMenu = isVisible
     }
 
-    var pointerDown by remember { mutableStateOf(false) }
-
-    val dismissState = rememberSwipeToDismissBoxState()
-
-    LaunchedEffect(Unit) {
-        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
-            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-        }
-    }
-
-    LaunchedEffect(dismissState.currentValue, pointerDown) {
-        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart && !pointerDown) {
+    SwipeToRevealBox(
+        isActive = isSwipeActive,
+        onActivate = onSwipeActivate,
+        onDeactivate = onSwipeDeactivate,
+        removeLabel = removeLabel,
+        onRemoveClick = {
             AppHaptics.medium()
             onRemoveClick()
         }
-    }
-
-    SwipeToDismissBox(
-        state = dismissState,
-        modifier = Modifier.pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    pointerDown = event.changes.any { it.pressed }
-                }
-            }
-        },
-        backgroundContent = {
-            val color = when (dismissState.dismissDirection) {
-                SwipeToDismissBoxValue.EndToStart -> PrimaryRedColor
-                else -> MainBarGreyColor
-            }
-            val alignment = when (dismissState.dismissDirection) {
-                SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
-                else -> Alignment.CenterStart
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(color),
-                contentAlignment = alignment
-            ) {
-                Icon(
-                    painter = painterResource(resource = Res.drawable.ic_delete),
-                    contentDescription = null,
-                    modifier = Modifier.padding(horizontal = LARGE_MARGIN.dp)
-                )
-            }
-        },
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true
     ) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onCardClick),
+                .clickable(onClick = onCardClick)
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(label = removeLabel) {
+                            onRemoveClick()
+                            true
+                        }
+                    )
+                },
             colors = CardDefaults.cardColors(
                 containerColor = MainBarGreyColor
             ),
@@ -196,21 +160,24 @@ fun WatchlistCard(
                 }
                 IconButton(
                     onClick = {
+                        onMoreOptionsClick()
                         updatePopUpMenuVisibility(true)
                     }
                 ) {
                     Icon(
                         painter = painterResource(resource = Res.drawable.ic_more_options),
-                        contentDescription = "More Options"
+                        contentDescription = stringResource(Res.string.card_options_description, title)
                     )
-                    CardOptionsPopUpMenu(
-                        showMenu = showPopupMenu,
-                        selectedListId = selectedList,
-                        allLists = allLists,
-                        onDismissRequest = { updatePopUpMenuVisibility(false) },
-                        onRemoveClick = onRemoveClick,
-                        onMoveItemToList = onMoveItemToList
-                    )
+                    showPopupMenu?.let { showMenu ->
+                        CardOptionsPopUpMenu(
+                            showMenu = showMenu,
+                            selectedListId = selectedList,
+                            allLists = allLists,
+                            onDismissRequest = { updatePopUpMenuVisibility(false) },
+                            onRemoveClick = onRemoveClick,
+                            onMoveItemToList = onMoveItemToList
+                        )
+                    }
                 }
             }
         }
@@ -227,7 +194,7 @@ fun MediaTypeTag(modifier: Modifier = Modifier, mediaType: MediaType) {
 
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 50.dp)
+            .defaultMinSize(minWidth = 48.dp)
             .background(color = PrimaryYellowColor_90),
         contentAlignment = Alignment.Center
     ) {

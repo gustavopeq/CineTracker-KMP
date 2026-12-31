@@ -3,14 +3,18 @@ package common.ui
 import androidx.compose.ui.text.input.TextFieldValue
 import auth.model.AuthState
 import auth.repository.AuthRepository
+import auth.service.SyncService
 import common.domain.models.util.MediaType
 import common.domain.models.util.SortTypeItem
 import common.util.platform.AppNotifications
 import database.repository.DatabaseRepository
 import database.repository.SettingsRepository
+import features.settings.domain.SettingsInteractor
+import features.watchlist.ui.model.WatchlistSortOption
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -21,6 +25,7 @@ import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +50,10 @@ class MainViewModelTest {
         every { setAccountAnnouncementSeen() } just runs
     }
     private val authRepository: AuthRepository = mockk(relaxUnitFun = true)
+    private val syncService: SyncService = mockk(relaxed = true)
+    private val settingsInteractor: SettingsInteractor = mockk {
+        every { adoptSystemLanguage() } returns false
+    }
     private val authStateFlow = MutableStateFlow<AuthState>(AuthState.LoggedOut)
     private val testDispatcher = StandardTestDispatcher()
 
@@ -61,7 +70,8 @@ class MainViewModelTest {
         unmockkAll()
     }
 
-    private fun createViewModel() = MainViewModel(databaseRepository, settingsRepository, authRepository)
+    private fun createViewModel() =
+        MainViewModel(databaseRepository, settingsRepository, authRepository, syncService, settingsInteractor)
 
     // ── updateSortType ────────────────────────────────────────────────────────
 
@@ -94,30 +104,93 @@ class MainViewModelTest {
         assertIs<SortTypeItem.AiringToday>(viewModel.showSortType.value)
     }
 
-    // ── createNewList ─────────────────────────────────────────────────────────
+    // ── saveList ──────────────────────────────────────────────────────────────
+
+    private fun MainViewModel.type(name: String) = updateCreateNewListTextField(TextFieldValue(name))
 
     @Test
-    fun `createNewList calls closeSheet when list created`() = runTest {
+    fun `saveList creates the trimmed name and closes the sheet`() = runTest {
         coEvery { databaseRepository.addNewList(any()) } returns true
         val viewModel = createViewModel()
+        viewModel.type("  SCI FI  ")
         var sheetClosed = false
 
-        viewModel.createNewList { sheetClosed = true }
+        viewModel.saveList(emptyList()) { sheetClosed = true }
 
+        coVerify { databaseRepository.addNewList("SCI FI") }
         assertTrue(sheetClosed)
         assertFalse(viewModel.isDuplicatedListName.value)
     }
 
     @Test
-    fun `createNewList sets isDuplicatedListName when list not created`() = runTest {
+    fun `saveList flags a name that is already used`() = runTest {
         coEvery { databaseRepository.addNewList(any()) } returns false
         val viewModel = createViewModel()
+        viewModel.type("horror")
         var sheetClosed = false
 
-        viewModel.createNewList { sheetClosed = true }
+        viewModel.saveList(emptyList()) { sheetClosed = true }
 
         assertFalse(sheetClosed)
         assertTrue(viewModel.isDuplicatedListName.value)
+    }
+
+    @Test
+    fun `saveList ignores a blank name`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.type("   ")
+
+        viewModel.saveList(emptyList()) { error("must stay open") }
+
+        coVerify(exactly = 0) { databaseRepository.addNewList(any()) }
+    }
+
+    @Test
+    fun `saveList rejects a default list name as shown on screen`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.type("Assistidos")
+
+        viewModel.saveList(listOf("assistidos")) { error("must stay open") }
+
+        coVerify(exactly = 0) { databaseRepository.addNewList(any()) }
+        assertTrue(viewModel.isDuplicatedListName.value)
+    }
+
+    @Test
+    fun `openRenameList prefills the name and saveList renames that list`() = runTest {
+        coEvery { databaseRepository.renameList(any(), any()) } returns true
+        val viewModel = createViewModel()
+
+        viewModel.openRenameList(3, "horror")
+        assertEquals("HORROR", viewModel.newListTextFieldValue.value.text)
+        assertTrue(viewModel.displayCreateNewList.value)
+        viewModel.type("SCARY ")
+        viewModel.saveList(emptyList()) {}
+
+        coVerify { databaseRepository.renameList(3, "SCARY") }
+        coVerify(exactly = 0) { databaseRepository.addNewList(any()) }
+    }
+
+    @Test
+    fun `saving a rename without changes only closes the sheet`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.openRenameList(3, "horror")
+        var sheetClosed = false
+
+        viewModel.saveList(emptyList()) { sheetClosed = true }
+
+        assertTrue(sheetClosed)
+        coVerify(exactly = 0) { databaseRepository.renameList(any(), any()) }
+    }
+
+    @Test
+    fun `reordering goes back to My order`() {
+        val viewModel = createViewModel()
+        viewModel.updateWatchlistSortOption(WatchlistSortOption.PublicRating)
+
+        viewModel.onListReordered()
+
+        assertNull(viewModel.watchlistSort.value.sortOption)
     }
 
     // ── updateDisplayCreateNewList ────────────────────────────────────────────
@@ -140,7 +213,8 @@ class MainViewModelTest {
     fun `updateCreateNewListTextField clears duplicate flag when true`() = runTest {
         coEvery { databaseRepository.addNewList(any()) } returns false
         val viewModel = createViewModel()
-        viewModel.createNewList {} // sets isDuplicatedListName = true
+        viewModel.type("horror")
+        viewModel.saveList(emptyList()) {} // sets isDuplicatedListName = true
 
         assertTrue(viewModel.isDuplicatedListName.value)
 
@@ -213,6 +287,48 @@ class MainViewModelTest {
         coVerify(exactly = 0) { authRepository.fetchAndApplyPreferences() }
     }
 
+    @Test
+    fun `onAppForegrounded saves a language picked in system settings while the app was away`() = runTest {
+        val viewModel = createViewModel()
+        every { settingsInteractor.adoptSystemLanguage() } returns true
+
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+
+        coVerify { authRepository.fetchAndApplyPreferences() }
+    }
+
+    @Test
+    fun `onAppForegrounded does not fetch preferences when the language did not change`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { authRepository.fetchAndApplyPreferences() }
+    }
+
+    @Test
+    fun `init takes over a system settings pick before fetching preferences`() = runTest {
+        authStateFlow.value = AuthState.LoggedIn("user-1", "Test")
+
+        createViewModel()
+        advanceUntilIdle()
+
+        coVerifyOrder {
+            authRepository.restoreSession()
+            settingsInteractor.adoptSystemLanguage()
+            authRepository.fetchAndApplyPreferences()
+        }
+    }
+
+    @Test
+    fun `init adopts the system language when logged out`() {
+        createViewModel()
+
+        verify { settingsInteractor.adoptSystemLanguage() }
+    }
+
     // ── shouldShowAnnouncement ───────────────────────────────────────────────
 
     @Test
@@ -222,7 +338,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = createViewModel()
 
         assertTrue(viewModel.shouldShowAnnouncement.value)
     }
@@ -234,7 +350,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = createViewModel()
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
     }
@@ -246,7 +362,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedIn("user-1", "Test"))
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = createViewModel()
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
     }
@@ -258,7 +374,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = createViewModel()
         viewModel.onAnnouncementDismiss()
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
@@ -272,7 +388,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = createViewModel()
         viewModel.onAnnouncementCreateAccount()
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
@@ -297,7 +413,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = createViewModel()
         viewModel.onAnnouncementCreateAccount()
         assertTrue(viewModel.pendingAuthNavigation.value)
 
@@ -320,7 +436,7 @@ class MainViewModelTest {
         every { settingsRepository.areEngagementRemindersEnabled() } returns true
         every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
 
-        val viewModel = MainViewModel(databaseRepository, settingsRepository, authRepository)
+        val viewModel = createViewModel()
 
         assertFalse(viewModel.shouldShowAnnouncement.value)
     }
@@ -332,5 +448,20 @@ class MainViewModelTest {
         val viewModel = createViewModel()
 
         assertFalse(viewModel.hasSeenOnboarding.value == true)
+    }
+
+    @Test
+    fun `returning to the app and retrying ask for a backup`() = runTest {
+        every { settingsRepository.hasCompletedOnboarding() } returns true
+        every { settingsRepository.areEngagementRemindersEnabled() } returns true
+        every { authRepository.authState } returns MutableStateFlow(AuthState.LoggedOut)
+        val viewModel = createViewModel()
+
+        viewModel.onAppForegrounded()
+        viewModel.onRetryBackup()
+        advanceUntilIdle()
+
+        verify { syncService.retryPending() }
+        coVerify { syncService.sync() }
     }
 }

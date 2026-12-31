@@ -6,7 +6,6 @@ import common.util.fakeContentEntity
 import common.util.fakeListEntity
 import database.dao.ContentEntityDao
 import database.dao.ListEntityDao
-import database.dao.PersonalRatingDao
 import io.mockk.MockKAnnotations
 import io.mockk.Ordering
 import io.mockk.coEvery
@@ -33,7 +32,6 @@ class DatabaseRepositoryImplTest {
 
     private val contentEntityDao: ContentEntityDao = mockk(relaxUnitFun = true)
     private val listEntityDao: ListEntityDao = mockk(relaxUnitFun = true)
-    private val personalRatingDao: PersonalRatingDao = mockk(relaxUnitFun = true)
     private val syncService: SyncService = mockk(relaxUnitFun = true)
 
     private lateinit var repository: DatabaseRepositoryImpl
@@ -41,7 +39,7 @@ class DatabaseRepositoryImplTest {
     @Before
     fun setUp() {
         MockKAnnotations.init(this)
-        repository = DatabaseRepositoryImpl(contentEntityDao, listEntityDao, personalRatingDao, syncService)
+        repository = DatabaseRepositoryImpl(contentEntityDao, listEntityDao, syncService)
     }
 
     @After
@@ -157,10 +155,21 @@ class DatabaseRepositoryImplTest {
     @Test
     fun `reinsertItem inserts the given entity as-is`() = runTest {
         val entity = fakeContentEntity(contentId = 7, listId = 2)
+        coEvery { listEntityDao.getAllSnapshot() } returns listOf(fakeListEntity(2))
 
         repository.reinsertItem(entity)
 
         coVerify { contentEntityDao.insert(entity) }
+    }
+
+    @Test
+    fun `reinsertItem does nothing when the list was deleted`() = runTest {
+        coEvery { listEntityDao.getAllSnapshot() } returns listOf(fakeListEntity(1))
+
+        repository.reinsertItem(fakeContentEntity(contentId = 7, listId = 2))
+
+        coVerify(exactly = 0) { contentEntityDao.insert(any()) }
+        verify(exactly = 0) { syncService.requestUpload() }
     }
 
     // ── getAllItemsByListId ────────────────────────────────────────────────────
@@ -318,5 +327,35 @@ class DatabaseRepositoryImplTest {
                 }
             )
         }
+    }
+
+    // ── renameList / reorderList ──────────────────────────────────────────────
+
+    @Test
+    fun `renameList saves the lowercased name and asks for a backup`() = runTest {
+        coEvery { listEntityDao.getOtherListCountByName("scary", 3) } returns 0
+
+        assertTrue(repository.renameList(3, "SCARY"))
+
+        coVerify { listEntityDao.renameList(3, "scary") }
+        verify { syncService.requestUpload() }
+    }
+
+    @Test
+    fun `renameList refuses the name of another list`() = runTest {
+        coEvery { listEntityDao.getOtherListCountByName("comedy", 3) } returns 1
+
+        assertFalse(repository.renameList(3, "Comedy"))
+
+        coVerify(exactly = 0) { listEntityDao.renameList(any(), any()) }
+        verify(exactly = 0) { syncService.requestUpload() }
+    }
+
+    @Test
+    fun `reorderList saves the order and asks for a backup`() = runTest {
+        repository.reorderList(3, listOf(2 to MediaType.SHOW, 1 to MediaType.MOVIE))
+
+        coVerify { contentEntityDao.reorder(3, listOf(2 to "SHOW", 1 to "MOVIE"), any()) }
+        verify { syncService.requestUpload() }
     }
 }

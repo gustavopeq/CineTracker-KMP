@@ -19,6 +19,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -42,6 +44,7 @@ class SettingsInteractorTest {
         mockkObject(PlatformUtils)
         every { PlatformUtils.applyAppLocale(any()) } just runs
         every { authRepository.authState } returns authStateFlow
+        every { settingsRepository.hasOwnAppLanguage() } returns false
         interactor = SettingsInteractor(settingsRepository, authRepository, testScope)
     }
 
@@ -96,12 +99,45 @@ class SettingsInteractorTest {
     @Test
     fun `getAppLanguage falls back to en-US for unsupported language`() {
         every { settingsRepository.getAppLanguage() } returns null
-        every { PlatformUtils.getLocale() } returns "fr-FR"
-        every { PlatformUtils.getUserLanguage() } returns "fr"
+        every { PlatformUtils.getLocale() } returns "nl-NL"
+        every { PlatformUtils.getUserLanguage() } returns "nl"
 
         val result = interactor.getAppLanguage()
 
         assertEquals("en-US", result)
+    }
+
+    @Test
+    fun `getAppLanguage maps every device locale of a supported language to its tag`() {
+        every { settingsRepository.getAppLanguage() } returns null
+        val expectedTags = mapOf(
+            "fr-CA" to "fr-FR",
+            "de-AT" to "de-DE",
+            "it-CH" to "it-IT",
+            "ja-US" to "ja-JP",
+            "ko-US" to "ko-KR",
+            "ru-KZ" to "ru-RU",
+            "zh-Hans-CN" to "zh-CN",
+            "zh-Hans-US" to "zh-CN",
+            "zh-TW" to "zh-CN",
+            "en-GB" to "en-US"
+        )
+
+        expectedTags.forEach { (deviceLocale, expectedTag) ->
+            every { PlatformUtils.getLocale() } returns deviceLocale
+            every { PlatformUtils.getUserLanguage() } returns deviceLocale.substringBefore("-")
+
+            assertEquals(expectedTag, interactor.getAppLanguage(), deviceLocale)
+        }
+    }
+
+    @Test
+    fun `getAppLanguage keeps the saved language when the device uses a new one`() {
+        every { settingsRepository.getAppLanguage() } returns "en-US"
+        every { PlatformUtils.getLocale() } returns "fr-FR"
+        every { PlatformUtils.getUserLanguage() } returns "fr"
+
+        assertEquals("en-US", interactor.getAppLanguage())
     }
 
     // endregion
@@ -115,6 +151,7 @@ class SettingsInteractorTest {
         interactor.setAppLanguage("es-ES")
 
         verify { settingsRepository.setAppLanguage("es-ES") }
+        verify { settingsRepository.setLanguageUnsaved(true) }
     }
 
     @Test
@@ -188,6 +225,20 @@ class SettingsInteractorTest {
         assertEquals("US", result)
     }
 
+    @Test
+    fun `resolveRegion keeps the stored pick over the device country`() {
+        every { PlatformUtils.getUserCountry() } returns "GB"
+
+        assertEquals("JP", SettingsInteractor.resolveRegion("JP"))
+    }
+
+    @Test
+    fun `resolveRegion falls back to US when the device has no country`() {
+        every { PlatformUtils.getUserCountry() } returns ""
+
+        assertEquals("US", SettingsInteractor.resolveRegion(null))
+    }
+
     // endregion
 
     // region setAppRegion
@@ -200,6 +251,7 @@ class SettingsInteractorTest {
         interactor.setAppRegion("BR")
 
         verify { settingsRepository.setAppRegion("BR") }
+        verify { settingsRepository.setRegionUnsaved(true) }
     }
 
     @Test
@@ -229,10 +281,24 @@ class SettingsInteractorTest {
     // region getSupportedLanguages
 
     @Test
-    fun `getSupportedLanguages returns 3 entries`() {
+    fun `getSupportedLanguages returns each language once with its own name`() {
+        val expected = mapOf(
+            "en-US" to "English",
+            "es-ES" to "Espa\u00f1ol",
+            "pt-BR" to "Portugu\u00eas",
+            "fr-FR" to "Fran\u00e7ais",
+            "de-DE" to "Deutsch",
+            "it-IT" to "Italiano",
+            "ja-JP" to "日本語",
+            "ko-KR" to "한국어",
+            "zh-CN" to "简体中文",
+            "ru-RU" to "Русский"
+        )
+
         val languages = interactor.getSupportedLanguages()
 
-        assertEquals(3, languages.size)
+        assertEquals(expected.size, languages.size)
+        assertEquals(expected, languages.associate { it.tag to it.displayName })
     }
 
     @Test
@@ -450,6 +516,125 @@ class SettingsInteractorTest {
         testScope.advanceUntilIdle()
 
         coVerify(exactly = 0) { authRepository.syncPreferenceToRemote(any(), any(), any()) }
+    }
+
+    // endregion
+
+    @Test
+    fun `getAppLanguageFlow emits the language shown and only when it changes`() = runTest {
+        every { settingsRepository.appLanguageChanges } returns flowOf(null, "en-US", "fr-FR")
+        every { settingsRepository.getAppLanguage() } returnsMany listOf(null, "en-US", "fr-FR")
+        every { PlatformUtils.getLocale() } returns "en-US"
+
+        val languages = interactor.getAppLanguageFlow().toList()
+
+        assertEquals(listOf("en-US", "fr-FR"), languages)
+    }
+
+    // region reapplyAppLanguage
+
+    @Test
+    fun `reapplyAppLanguage applies the stored language`() {
+        every { settingsRepository.getAppLanguage() } returns "de-DE"
+
+        interactor.reapplyAppLanguage()
+
+        verify { PlatformUtils.applyAppLocale("de-DE") }
+    }
+
+    @Test
+    fun `reapplyAppLanguage leaves the app following the device when nothing was picked`() {
+        every { settingsRepository.getAppLanguage() } returns null
+
+        interactor.reapplyAppLanguage()
+
+        verify(exactly = 0) { PlatformUtils.applyAppLocale(any()) }
+    }
+
+    // endregion
+
+    // region adoptSystemLanguage
+
+    @Test
+    fun `adoptSystemLanguage stores a language picked outside the app`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "de-DE"
+        every { settingsRepository.getAppLanguage() } returns "fr-FR"
+
+        assertTrue(interactor.adoptSystemLanguage())
+
+        verify { settingsRepository.setAppLanguage("de-DE") }
+        verify { settingsRepository.setLanguageUnsaved(true) }
+    }
+
+    @Test
+    fun `adoptSystemLanguage maps a tag carrying the device region to the shipped language`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "zh-Hans-US"
+        every { settingsRepository.getAppLanguage() } returns null
+
+        assertTrue(interactor.adoptSystemLanguage())
+
+        verify { settingsRepository.setAppLanguage("zh-CN") }
+    }
+
+    @Test
+    fun `adoptSystemLanguage keeps the stored language when the pick is a variant of it`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "es-MX"
+        every { settingsRepository.getAppLanguage() } returns "es-ES"
+
+        assertFalse(interactor.adoptSystemLanguage())
+
+        verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
+    }
+
+    @Test
+    fun `adoptSystemLanguage does nothing while the app follows the device`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns null
+
+        assertFalse(interactor.adoptSystemLanguage())
+
+        verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
+    }
+
+    @Test
+    fun `adoptSystemLanguage notes that the system holds a language for the app`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "de-DE"
+        every { settingsRepository.getAppLanguage() } returns "de-DE"
+
+        interactor.adoptSystemLanguage()
+
+        verify { settingsRepository.setHasOwnAppLanguage(true) }
+    }
+
+    @Test
+    fun `adoptSystemLanguage follows the phone again after the app's own language is removed`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns null
+        every { PlatformUtils.getLocale() } returns "fr-FR"
+        every { settingsRepository.hasOwnAppLanguage() } returns true
+        every { settingsRepository.getAppLanguage() } returns null
+
+        assertTrue(interactor.adoptSystemLanguage())
+
+        verify { settingsRepository.setAppLanguage(null) }
+        verify { settingsRepository.setLanguageUnsaved(true) }
+        verify { settingsRepository.setHasOwnAppLanguage(false) }
+    }
+
+    @Test
+    fun `applyLanguage notes whether the system now holds the language`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "it-IT"
+
+        SettingsInteractor.applyLanguage("it-IT", settingsRepository)
+
+        verify { PlatformUtils.applyAppLocale("it-IT") }
+        verify { settingsRepository.setHasOwnAppLanguage(true) }
+    }
+
+    @Test
+    fun `localeToApply keeps a regional variant and replaces another language`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "es-MX"
+
+        assertEquals("es-MX", SettingsInteractor.localeToApply("es-ES"))
+        assertEquals("fr-FR", SettingsInteractor.localeToApply("fr-FR"))
     }
 
     // endregion

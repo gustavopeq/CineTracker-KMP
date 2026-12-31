@@ -7,6 +7,7 @@ import database.repository.DatabaseRepository
 import database.repository.PersonalRatingRepository
 import features.watchlist.ui.components.WatchlistTabItem
 import features.watchlist.ui.model.DefaultLists
+import features.watchlist.util.fakeGenericContent
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -192,6 +193,7 @@ class WatchlistInteractorTest {
 
     @Test
     fun `moveItemToList calls databaseRepository moveItemToList with correct args`() = runTest {
+        every { databaseRepository.searchItems(1, MediaType.MOVIE) } returns flowOf(emptyList())
         coEvery { databaseRepository.moveItemToList(1, MediaType.MOVIE, 1, 2) } returns fakeContentEntity(1, 2)
 
         interactor.moveItemToList(contentId = 1, mediaType = MediaType.MOVIE, currentListId = 1, newListId = 2)
@@ -214,6 +216,23 @@ class WatchlistInteractorTest {
     }
 
     @Test
+    fun `undoItemRemoved restores every joined removal and ignores a double tap`() = runTest {
+        val first = fakeContentEntity(1, 1)
+        val second = fakeContentEntity(2, 1)
+        coEvery { databaseRepository.deleteItem(1, MediaType.MOVIE, 1) } returns first
+        coEvery { databaseRepository.deleteItem(2, MediaType.MOVIE, 1) } returnsMany listOf(second, null)
+        coEvery { databaseRepository.reinsertItem(any()) } returns Unit
+
+        interactor.removeContentFromDatabase(1, MediaType.MOVIE, 1)
+        interactor.removeContentFromDatabase(2, MediaType.MOVIE, 1, addToUndo = true)
+        interactor.removeContentFromDatabase(2, MediaType.MOVIE, 1, addToUndo = true)
+        interactor.undoItemRemoved()
+
+        coVerify(exactly = 1) { databaseRepository.reinsertItem(first) }
+        coVerify(exactly = 1) { databaseRepository.reinsertItem(second) }
+    }
+
+    @Test
     fun `undoItemRemoved does nothing when no item has been removed`() = runTest {
         interactor.undoItemRemoved()
 
@@ -225,6 +244,7 @@ class WatchlistInteractorTest {
     @Test
     fun `undoMovedItem calls reinsertItem and deleteItem after moveItemToList`() = runTest {
         val entity = fakeContentEntity(contentId = 1, listId = 1)
+        every { databaseRepository.searchItems(1, MediaType.MOVIE) } returns flowOf(listOf(entity))
         coEvery { databaseRepository.moveItemToList(1, MediaType.MOVIE, 1, 2) } returns entity
         coEvery { databaseRepository.reinsertItem(entity) } returns Unit
         coEvery { databaseRepository.deleteItem(1, MediaType.MOVIE, 2) } returns null
@@ -234,6 +254,21 @@ class WatchlistInteractorTest {
 
         coVerify { databaseRepository.reinsertItem(entity) }
         coVerify { databaseRepository.deleteItem(1, MediaType.MOVIE, 2) }
+    }
+
+    @Test
+    fun `undoMovedItem keeps a title the target list already had`() = runTest {
+        val source = fakeContentEntity(contentId = 1, listId = 1)
+        val target = fakeContentEntity(contentId = 1, listId = 2)
+        every { databaseRepository.searchItems(1, MediaType.MOVIE) } returns flowOf(listOf(source, target))
+        coEvery { databaseRepository.moveItemToList(1, MediaType.MOVIE, 1, 2) } returns source
+        coEvery { databaseRepository.reinsertItem(source) } returns Unit
+
+        interactor.moveItemToList(1, MediaType.MOVIE, 1, 2)
+        interactor.undoMovedItem()
+
+        coVerify { databaseRepository.reinsertItem(source) }
+        coVerify(exactly = 0) { databaseRepository.deleteItem(any(), any(), any()) }
     }
 
     @Test
@@ -338,5 +373,29 @@ class WatchlistInteractorTest {
         interactor.deleteList(5)
 
         coVerify { databaseRepository.deleteList(5) }
+    }
+
+    // ── order ─────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `list content says when each title was added to the list`() = runTest {
+        every { databaseRepository.getAllItemsByListId(1) } returns flowOf(
+            listOf(fakeContentEntity(contentId = 1, listId = 1).copy(createdAt = 42L))
+        )
+        every { personalRatingRepository.getAllRatings() } returns flowOf(emptyMap())
+
+        assertEquals(42L, interactor.getListContentWithRatings(1).first().single().addedAt)
+    }
+
+    @Test
+    fun `reorderList passes the titles in their new order`() = runTest {
+        coEvery { databaseRepository.reorderList(any(), any()) } returns Unit
+
+        interactor.reorderList(
+            3,
+            listOf(fakeGenericContent(id = 2, mediaType = MediaType.SHOW), fakeGenericContent(id = 1))
+        )
+
+        coVerify { databaseRepository.reorderList(3, listOf(2 to MediaType.SHOW, 1 to MediaType.MOVIE)) }
     }
 }

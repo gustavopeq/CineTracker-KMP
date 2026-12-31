@@ -38,7 +38,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val WELCOME_TITLE_FONT_SIZE = 42
-private const val WELCOME_TITLE_LINE_HEIGHT = 46
+private const val WELCOME_TITLE_LINE_HEIGHT = 48
 private const val WELCOME_TITLE_LETTER_SPACING = -2f
 private const val GRADIENT_TOP_HEIGHT = 128
 

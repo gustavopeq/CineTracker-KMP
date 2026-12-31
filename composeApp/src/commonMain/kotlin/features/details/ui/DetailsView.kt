@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -31,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import cinetracker_kmp.composeapp.generated.resources.Res
@@ -41,7 +43,6 @@ import common.domain.models.content.DetailedContent
 import common.domain.models.content.GenericContent
 import common.domain.models.util.DataLoadStatus
 import common.domain.models.util.MediaType
-import common.ui.MainViewModel
 import common.ui.components.NetworkImage
 import common.ui.components.bottomsheet.ManageListsBottomSheet
 import common.ui.components.popup.ClassicSnackbar
@@ -90,7 +91,6 @@ fun Details(
     Box(modifier = Modifier.fillMaxSize()) {
         Details(
             viewModel = koinViewModel { parametersOf(contentId, MediaType.getType(mediaType)) },
-            mainViewModel = koinViewModel(),
             posterPath = posterPath,
             onBackPress = onBackPress,
             goToDetails = goToDetails,
@@ -102,7 +102,6 @@ fun Details(
 @Composable
 private fun Details(
     viewModel: DetailsViewModel,
-    mainViewModel: MainViewModel,
     posterPath: String,
     onBackPress: () -> Unit,
     goToDetails: (Int, MediaType) -> Unit,
@@ -216,8 +215,8 @@ private fun Details(
         Box(modifier = Modifier.fillMaxSize().blur(contentBlur)) {
             DetailsTopBar(
                 contentTitle = contentDetails?.name.orEmpty(),
-                currentHeaderPosY = currentTitlePosY,
-                initialHeaderPosY = initialTitlePosY,
+                currentHeaderPosY = { currentTitlePosY },
+                initialHeaderPosY = { initialTitlePosY },
                 showWatchlistButton = contentDetails?.mediaType != MediaType.PERSON,
                 watchlistButtonVisible = showDetailsOverlay == false,
                 contentInWatchlistStatus = contentInListStatus,
@@ -233,8 +232,8 @@ private fun Details(
                 BackgroundPoster(
                     posterHeight = posterHeight,
                     contentPosterUrl = contentPosterUrl,
-                    titlePositionY = currentTitlePosY,
-                    initialTitlePosY = initialTitlePosY
+                    titlePositionY = { currentTitlePosY },
+                    initialTitlePosY = { initialTitlePosY }
                 )
                 when (loadState) {
                     is DataLoadStatus.Loading -> {
@@ -401,44 +400,34 @@ private fun DetailsComponent(
 private fun BackgroundPoster(
     posterHeight: Float,
     contentPosterUrl: String,
-    titlePositionY: Float,
-    initialTitlePosY: Float?
+    titlePositionY: () -> Float,
+    initialTitlePosY: () -> Float?
 ) {
-    val alpha = if (initialTitlePosY != null) {
-        titlePositionY.mapValueToRange(initialTitlePosY)
-    } else {
-        1f
-    }
-
     // Scale modifier needed for iOS as the user is able to keep scrolling on top of the screen.
-    val scaleModifier = if (PlatformUtils.isIOS &&
-        initialTitlePosY != null &&
-        titlePositionY > initialTitlePosY
-    ) {
-        val scaleMultiplier = if (titlePositionY > initialTitlePosY) {
-            1f + (titlePositionY - initialTitlePosY) / 1000
-        } else {
-            1f
-        }
+    val sizeModifier = if (PlatformUtils.isIOS) {
         val posterWidth = getScreenSizeInfo().widthDp
-        val scaledHeight = posterHeight * scaleMultiplier
-        Modifier
-            .width(posterWidth * scaleMultiplier)
-            .height(scaledHeight.dp)
-            .zIndex(BACKGROUND_INDEX)
+        Modifier.layout { measurable, constraints ->
+            val overscroll = initialTitlePosY()?.let { titlePositionY() - it } ?: 0f
+            val scale = 1f + overscroll.coerceAtLeast(0f) / 1000
+            val placeable = measurable.measure(
+                constraints.constrain(
+                    Constraints.fixed((posterWidth * scale).roundToPx(), (posterHeight.dp * scale).roundToPx())
+                )
+            )
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
     } else {
         Modifier
             .fillMaxWidth()
             .height(posterHeight.dp)
-            .zIndex(BACKGROUND_INDEX)
             .aspectRatio(POSTER_ASPECT_RATIO)
     }
 
-    Box(modifier = scaleModifier.clip(RoundCornerShapes.small)) {
+    Box(modifier = sizeModifier.zIndex(BACKGROUND_INDEX).clip(RoundCornerShapes.small)) {
         NetworkImage(
             imageUrl = contentPosterUrl,
             modifier = Modifier.fillMaxSize(),
-            alpha = alpha
+            alpha = { initialTitlePosY()?.let { titlePositionY().mapValueToRange(it) } ?: 1f }
         )
     }
 }

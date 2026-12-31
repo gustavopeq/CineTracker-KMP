@@ -56,8 +56,10 @@ import features.settings.ui.RegionPickerScreen
 import features.settings.ui.SettingsScreen
 import features.watchlist.ui.Watchlist
 import features.watchlist.ui.components.CreateListBottomSheet
+import features.watchlist.ui.reorder.ReorderScreen
 import navigation.components.MainNavBar
 import navigation.components.MainNavBarItem
+import navigation.components.SyncNoticeHost
 import navigation.components.TopNavBar
 import navigation.components.navigateToTopLevelDestination
 import org.koin.compose.viewmodel.koinViewModel
@@ -74,6 +76,21 @@ fun RootNavGraph(rootNavController: NavHostController) {
             popEnterTransition = { fadeIn(tween(100)) }
         ) {
             MainScaffoldScreen(rootNavController = rootNavController)
+        }
+        composable<ReorderRoute> { backStackEntry ->
+            CompositionLocalProvider(LocalContentColor provides PrimaryWhiteColor) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(PrimaryBlackColor)
+                        .windowInsetsPadding(WindowInsets.systemBars)
+                ) {
+                    ReorderScreen(
+                        listId = backStackEntry.toRoute<ReorderRoute>().listId,
+                        onBack = { rootNavController.popBackStack() }
+                    )
+                }
+            }
         }
         composable<SearchRoute>(
             enterTransition = { fadeIn() },
@@ -238,6 +255,12 @@ private fun MainScaffoldScreen(rootNavController: NavHostController) {
         Scaffold(
             modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = {
+                SyncNoticeHost(
+                    mainViewModel = mainViewModel,
+                    goToAuth = { rootNavController.navigate(AuthGraphRoute) }
+                )
+            },
             topBar = {
                 TopNavBar(
                     currentDestination = currentDestination,
@@ -314,6 +337,9 @@ private fun NestedNavGraph(nestedNavController: NavHostController, rootNavContro
         composable<WatchlistRoute> {
             Watchlist(
                 goToDetails = goToDetails,
+                goToReorder = { listId ->
+                    rootNavController.navigate(ReorderRoute(listId)) { launchSingleTop = true }
+                },
                 goToErrorScreen = goToErrorScreen
             )
         }

@@ -51,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val GRID_ROTATION = 6f
 private const val GRID_ALPHA = 0.5f
 private const val CARD_CORNER_RADIUS = 8
-private const val SEARCH_ICON_SIZE = 27
+private const val SEARCH_ICON_SIZE = 28
 private const val GRID_SPACING = 12
 private const val MAX_GRID_SCALE = 1.25f
 private val CARD_BG_COLOR = Color(0xFF191919)

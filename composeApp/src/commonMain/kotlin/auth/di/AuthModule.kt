@@ -3,6 +3,7 @@ package auth.di
 import auth.network.supabaseClient
 import auth.repository.AuthRepository
 import auth.repository.AuthRepositoryImpl
+import auth.service.SessionManager
 import auth.service.SupabaseAuthService
 import auth.service.SupabaseAuthServiceImpl
 import auth.service.SyncService
@@ -18,5 +19,6 @@ val authModule = module {
     single<SyncService> {
         SyncServiceImpl(get(), get(), get(), get(), get(), get(), get(named("appScope")))
     }
+    single { SessionManager(get(), get()) }
     single<AuthRepository> { AuthRepositoryImpl(get(), get(), get(), get(), get(), get()) }
 }

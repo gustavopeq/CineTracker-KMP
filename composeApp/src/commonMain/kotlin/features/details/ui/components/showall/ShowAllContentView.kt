@@ -29,6 +29,7 @@ import cinetracker_kmp.composeapp.generated.resources.see_all_movies_label
 import cinetracker_kmp.composeapp.generated.resources.see_all_shows_label
 import common.domain.models.content.GenericContent
 import common.domain.models.util.MediaType
+import common.ui.components.card.ContentListCard
 import common.ui.components.card.DefaultContentCard
 import common.util.UiConstants.BROWSE_CARD_PADDING_HORIZONTAL
 import common.util.UiConstants.BROWSE_CARD_PADDING_VERTICAL
@@ -97,21 +98,31 @@ private fun AllContentGrid(itemList: List<GenericContent>, goToDetails: (Int, Me
         columns = GridCells.Fixed(numCardsPerRow)
     ) {
         items(itemList) { content ->
-            DefaultContentCard(
-                modifier = Modifier
-                    .width(adjustedCardSize)
-                    .padding(
-                        horizontal = BROWSE_CARD_PADDING_HORIZONTAL.dp,
-                        vertical = BROWSE_CARD_PADDING_VERTICAL.dp
-                    ),
-                cardWidth = adjustedCardSize,
-                imageUrl = content.posterPath,
-                title = content.name,
-                rating = content.rating,
-                goToDetails = {
-                    goToDetails(content.id, content.mediaType)
-                }
-            )
+            if (numCardsPerRow == 1) {
+                ContentListCard(
+                    modifier = Modifier.padding(all = SMALL_PADDING.dp),
+                    imageUrl = content.posterPath,
+                    title = content.name,
+                    rating = content.rating,
+                    goToDetails = { goToDetails(content.id, content.mediaType) }
+                )
+            } else {
+                DefaultContentCard(
+                    modifier = Modifier
+                        .width(adjustedCardSize)
+                        .padding(
+                            horizontal = BROWSE_CARD_PADDING_HORIZONTAL.dp,
+                            vertical = BROWSE_CARD_PADDING_VERTICAL.dp
+                        ),
+                    cardWidth = adjustedCardSize,
+                    imageUrl = content.posterPath,
+                    title = content.name,
+                    rating = content.rating,
+                    goToDetails = {
+                        goToDetails(content.id, content.mediaType)
+                    }
+                )
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,9 +24,15 @@ import common.util.UiConstants.SMALL_PADDING
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun GenericBottomSheet(dismissBottomSheet: () -> Unit, headerText: String, content: @Composable () -> Unit) {
+fun GenericBottomSheet(
+    dismissBottomSheet: () -> Unit,
+    headerText: String,
+    openFully: Boolean = false,
+    content: @Composable () -> Unit
+) {
     ModalBottomSheet(
         onDismissRequest = { dismissBottomSheet() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = openFully),
         containerColor = MainBarGreyColor
     ) {
         BottomSheetHeader(

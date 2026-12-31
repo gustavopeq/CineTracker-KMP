@@ -12,10 +12,13 @@ import features.home.events.HomeEvent
 import features.watchlist.domain.ListInteractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HomeViewModel(
     private val homeInteractor: HomeInteractor,
@@ -58,9 +61,13 @@ class HomeViewModel(
     private val _showListBottomSheet: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val showListBottomSheet: StateFlow<Boolean> get() = _showListBottomSheet
 
+    private var loadJob: Job? = null
+    private var loadedLanguage: String? = null
+    private var featuredStatusJob: Job? = null
+
     init {
         runBackfill()
-        loadHomeScreen()
+        observeAppLanguage()
         collectWatchlist()
         collectAllLists()
     }
@@ -83,8 +90,26 @@ class HomeViewModel(
         }
     }
 
-    private fun loadHomeScreen() {
+    /**
+     * Loads Home and, on every later language change, reloads it and the saved titles,
+     * also while another screen is on top.
+     */
+    private fun observeAppLanguage() {
         viewModelScope.launch {
+            homeInteractor.getAppLanguageFlow().collectLatest {
+                loadHomeScreen()
+                withContext(Dispatchers.IO) { cachedFieldsBackfill.refreshSavedTitles() }
+            }
+        }
+    }
+
+    private fun loadHomeScreen() {
+        val language = homeInteractor.getAppLanguage()
+        val isLoadingOrLoaded = loadJob?.isActive == true || _loadState.value is DataLoadStatus.Success
+        if (isLoadingOrLoaded && language == loadedLanguage) return
+        loadJob?.cancel()
+        loadedLanguage = language
+        loadJob = viewModelScope.launch {
             _loadState.value = DataLoadStatus.Loading
             val homeState = homeInteractor.getTrendingMulti()
             if (homeState.isFailed()) {
@@ -95,8 +120,10 @@ class HomeViewModel(
             }
 
             loadFeaturedListStatus()
-            _trendingPerson.value = homeInteractor.getTrendingPerson()
-            _moviesComingSoon.value = homeInteractor.getMoviesComingSoon()
+            coroutineScope {
+                launch { _trendingPerson.value = homeInteractor.getTrendingPerson() }
+                launch { _moviesComingSoon.value = homeInteractor.getMoviesComingSoon() }
+            }
             _loadState.value = DataLoadStatus.Success
         }
     }
@@ -118,8 +145,9 @@ class HomeViewModel(
     }
 
     private fun loadFeaturedListStatus() {
+        featuredStatusJob?.cancel()
         val featured = _trendingMulti.value.firstOrNull() ?: return
-        viewModelScope.launch(Dispatchers.IO) {
+        featuredStatusJob = viewModelScope.launch(Dispatchers.IO) {
             listInteractor.verifyContentInLists(
                 contentId = featured.id,
                 mediaType = featured.mediaType

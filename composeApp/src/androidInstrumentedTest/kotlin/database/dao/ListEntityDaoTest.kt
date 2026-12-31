@@ -193,4 +193,28 @@ class ListEntityDaoTest {
 
         assertEquals(1, contentDao.getAllItems(2).first().size)
     }
+
+    // ── rename ────────────────────────────────────────────────────────────────
+
+    @Test
+    fun renameList_changesOnlyACustomList() = runBlocking {
+        dao.insertList(ListEntity(listId = 1, listName = "watchlist", isDefault = true))
+        dao.insertList(ListEntity(listId = 3, listName = "horror"))
+
+        dao.renameList(3, "scary")
+        dao.renameList(1, "other")
+
+        val names = dao.getAllLists().first().associate { it.listId to it.listName }
+        assertEquals("scary", names[3])
+        assertEquals("watchlist", names[1])
+    }
+
+    @Test
+    fun getOtherListCountByName_ignoresTheListBeingRenamed() = runBlocking {
+        dao.insertList(ListEntity(listId = 3, listName = "horror"))
+        dao.insertList(ListEntity(listId = 4, listName = "comedy"))
+
+        assertEquals(0, dao.getOtherListCountByName("horror", 3))
+        assertEquals(1, dao.getOtherListCountByName("comedy", 3))
+    }
 }

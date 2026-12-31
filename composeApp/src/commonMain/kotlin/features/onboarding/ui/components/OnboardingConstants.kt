@@ -7,7 +7,7 @@ internal object OnboardingConstants {
     const val TITLE_LINE_HEIGHT = 40
     const val TITLE_LETTER_SPACING = -1.8f
     const val DESC_FONT_SIZE = 18
-    const val DESC_LINE_HEIGHT = 27
+    const val DESC_LINE_HEIGHT = 28
     val DESCRIPTION_COLOR = Color(0xFFABABAB)
 
     const val SCREEN_HORIZONTAL_PADDING = 32

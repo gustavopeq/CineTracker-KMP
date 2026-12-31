@@ -45,7 +45,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## String Resource Rules
 
 - **Never hardcode user-facing strings in code.** All strings must be defined in `composeResources/values/strings.xml`.
-- **Every new string added to `strings.xml` must also be added to all locale files:** `values-es-rES/strings.xml` (Spanish - Spain), `values-es-rMX/strings.xml` (Spanish - Mexico), and `values-pt/strings.xml` (Portuguese - Brazil). Provide best-effort translations for each.
+- **Every new string added to `strings.xml` must also be added to all locale files:** `values-es-rES/strings.xml` (Spanish - Spain), `values-es-rMX/strings.xml` (Spanish - Mexico), `values-pt/strings.xml` (Portuguese - Brazil), `values-fr/strings.xml` (French), `values-de/strings.xml` (German), `values-it/strings.xml` (Italian), `values-ja/strings.xml` (Japanese), `values-ko/strings.xml` (Korean), `values-zh/strings.xml` (Simplified Chinese), and `values-ru/strings.xml` (Russian). Provide best-effort translations for each.
 - **Never use backslash escapes for apostrophes** (`\'`) in Compose Resources string XML files. Compose Resources renders the backslash literally. Use the plain apostrophe character (`'`) directly.
 
 ## Formatting Rules
@@ -65,6 +65,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Never use fully-qualified references in code bodies.** Always add a proper `import` at the top of the file and use the short name (e.g., `mockk()` not `io.mockk.mockk()`).
 - **Never use wildcard imports** (`import foo.bar.*`). Import each symbol explicitly.
+- **Never add comments in the middle of the code**, unless they are extremely important and relevant. KDoc comments are fine.
 - **Never add `@Suppress` annotations.** Find an alternative approach that avoids the warning or error instead.
 - **Never use deprecated APIs.** Always use the modern replacement. If unsure what the replacement is, research it before proceeding.
 - **Never leave API level warnings** (e.g. "Call requires API level X (current min is Y)"). When an API has a minimum version requirement, always ask the user how to handle it before writing any code — options are typically: guard with a version check and skip on lower, guard with a version check and use a fallback, or raise the minSdk.
@@ -132,7 +133,14 @@ CineTracker-KMP/
 │   │   │       ├── strings.xml
 │   │   │       ├── values-es-rES/strings.xml
 │   │   │       ├── values-es-rMX/strings.xml
-│   │   │       └── values-pt/strings.xml
+│   │   │       ├── values-pt/strings.xml
+│   │   │       ├── values-fr/strings.xml
+│   │   │       ├── values-de/strings.xml
+│   │   │       ├── values-it/strings.xml
+│   │   │       ├── values-ja/strings.xml
+│   │   │       ├── values-ko/strings.xml
+│   │   │       ├── values-zh/strings.xml
+│   │   │       └── values-ru/strings.xml
 │   │   │
 │   │   └── kotlin/
 │   │       ├── MainAppView.kt
@@ -566,6 +574,7 @@ CineTracker-KMP/
 │   │   │   ├── platform/
 │   │   │   │   └── RecoveryHandlerTest.kt
 │   │   │   ├── repository/
+│   │   │   │   ├── AccountSettingsSyncTest.kt
 │   │   │   │   └── AuthRepositoryImplTest.kt
 │   │   │   └── service/
 │   │   │       └── SyncServiceImplTest.kt
@@ -577,6 +586,9 @@ CineTracker-KMP/
 │   │   │   │   └── MainViewModelTest.kt
 │   │   │   └── util/
 │   │   │       ├── EngagementMessagesTest.kt
+│   │   │       ├── LocaleResourcesTest.kt       # Every language has the same texts, placeholders and plural forms
+│   │   │       ├── platform/
+│   │   │       │   └── PlatformUtilsTest.kt     # Android country comes from the phone's locales
 │   │   │       └── TestFixtures.kt              # Shared test helpers (flows, entities, responses)
 │   │   ├── database/
 │   │   │   ├── backfill/
@@ -645,7 +657,8 @@ CineTracker-KMP/
     └── iosApp/
         ├── ContentView.swift
         ├── iOSApp.swift
-        └── Info.plist
+        ├── Info.plist
+        └── InfoPlist.xcstrings           # Declares the app's languages to iOS
 ```
 
 ## Architecture

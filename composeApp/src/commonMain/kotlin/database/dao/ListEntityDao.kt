@@ -22,6 +22,14 @@ interface ListEntityDao {
     @Query("SELECT COUNT(*) FROM list_entity WHERE listName = :listName COLLATE NOCASE")
     suspend fun getListCountByName(listName: String): Int
 
+    @Query(
+        "SELECT COUNT(*) FROM list_entity WHERE listName = :listName COLLATE NOCASE AND listId != :excludedListId"
+    )
+    suspend fun getOtherListCountByName(listName: String, excludedListId: Int): Int
+
+    @Query("UPDATE list_entity SET listName = :listName WHERE listId = :listId AND isDefault = 0")
+    suspend fun renameList(listId: Int, listName: String)
+
     @Query("SELECT * FROM list_entity")
     suspend fun getAllSnapshot(): List<ListEntity>
 

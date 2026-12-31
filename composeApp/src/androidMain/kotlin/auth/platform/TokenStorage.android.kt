@@ -5,34 +5,61 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
 import auth.model.AuthTokens
+import co.touchlab.kermit.Logger
+import io.sentry.kotlin.multiplatform.Sentry
+import java.security.KeyStore
 
 actual class TokenStorage(context: Context) {
-    private val masterKeyAlias = MasterKeys.getOrCreate(MasterKeys.AES256_GCM_SPEC)
+    // Null when the Keystore is unusable: the app then runs signed out and stores no tokens.
+    private val prefs: SharedPreferences? = openOrReset(context)
 
-    private val prefs: SharedPreferences = EncryptedSharedPreferences.create(
+    private fun openOrReset(context: Context): SharedPreferences? = try {
+        open(context)
+    } catch (e: Exception) {
+        // A restored backup brings the file back without its Keystore key, so it can never be read.
+        report("token_storage_reset", e)
+        try {
+            context.deleteSharedPreferences(PREFS_NAME)
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                .deleteEntry(MasterKeys.AES256_GCM_SPEC.keystoreAlias)
+            open(context)
+        } catch (retryError: Exception) {
+            report("token_storage_unavailable", retryError)
+            null
+        }
+    }
+
+    private fun open(context: Context): SharedPreferences = EncryptedSharedPreferences.create(
         PREFS_NAME,
-        masterKeyAlias,
+        MasterKeys.getOrCreate(MasterKeys.AES256_GCM_SPEC),
         context,
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
     )
 
-    actual fun saveTokens(tokens: AuthTokens) {
-        prefs.edit()
-            .putString(KEY_ACCESS_TOKEN, tokens.accessToken)
-            .putString(KEY_REFRESH_TOKEN, tokens.refreshToken)
-            .putString(KEY_USER_ID, tokens.userId)
-            .putString(KEY_DISPLAY_NAME, tokens.displayName)
-            .apply()
+    private fun report(event: String, error: Exception) {
+        val report = "$event: ${error::class.simpleName}"
+        Logger.w("TokenStorage") { report }
+        Sentry.captureMessage(report)
     }
 
-    actual fun getAccessToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
-    actual fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH_TOKEN, null)
-    actual fun getUserId(): String? = prefs.getString(KEY_USER_ID, null)
-    actual fun getDisplayName(): String? = prefs.getString(KEY_DISPLAY_NAME, null)
+    actual fun saveTokens(tokens: AuthTokens) {
+        // commit, not apply: a lost refresh token cannot be asked for again.
+        prefs?.edit()
+            ?.putString(KEY_ACCESS_TOKEN, tokens.accessToken)
+            ?.putString(KEY_REFRESH_TOKEN, tokens.refreshToken)
+            ?.putString(KEY_USER_ID, tokens.userId)
+            ?.putString(KEY_DISPLAY_NAME, tokens.displayName)
+            ?.commit()
+    }
+
+    actual fun getAccessToken(): String? = prefs?.getString(KEY_ACCESS_TOKEN, null)
+    actual fun getRefreshToken(): String? = prefs?.getString(KEY_REFRESH_TOKEN, null)
+    actual fun getUserId(): String? = prefs?.getString(KEY_USER_ID, null)
+    actual fun getDisplayName(): String? = prefs?.getString(KEY_DISPLAY_NAME, null)
 
     actual fun clearTokens() {
-        prefs.edit().clear().apply()
+        prefs?.edit()?.clear()?.apply()
     }
 
     actual fun getAuthTokens(): AuthTokens? {

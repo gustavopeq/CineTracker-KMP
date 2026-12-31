@@ -1,0 +1,289 @@
+<resources>
+    <string name="app_name">CineTracker</string>
+
+    <!-- Main Navigation -->
+    <string name="main_nav_home">首页</string>
+    <string name="main_nav_browse">浏览</string>
+    <string name="main_nav_watchlist">片单</string>
+    <string name="main_nav_search">搜索</string>
+    <string name="main_nav_account">账户</string>
+
+    <!-- Home screen -->
+    <string name="see_details_button_text">查看详情</string>
+    <string name="trending_today_header">今日热门</string>
+    <string name="home_my_watchlist_header">我想看的</string>
+    <string name="carousel_see_all_button">查看全部</string>
+    <string name="watchlist_carousel_empty_message">看到喜欢的了吗？把想看的内容都加入“想看”片单吧。</string>
+    <string name="person_featured_card_role_header">职业</string>
+    <string name="person_featured_card_known_for_header">代表作</string>
+    <string name="coming_soon_header">即将上映</string>
+    <string name="home_bottom_screen_message">这里的内容你都看完啦！</string>
+    <string name="home_discover_more_button">发现更多</string>
+    <string name="app_logo_image_description">CineTracker 应用标志</string>
+    <string name="home_my_list">我的片单</string>
+    <string name="home_in_my_list">已添加</string>
+
+    <!-- Browse screen -->
+    <string name="movies_tab">电影</string>
+    <string name="shows_tab">剧集</string>
+    <string name="sort_by_header">排序方式</string>
+    <string name="filter_by_header">筛选条件</string>
+    <string name="now_playing">正在上映</string>
+    <string name="upcoming_movies">即将上映</string>
+    <string name="popular_movies">热门</string>
+    <string name="top_rated_movies">高分佳作</string>
+    <string name="show_airing_today">今日播出</string>
+    <string name="show_popular">热门</string>
+    <string name="show_top_rated">高分佳作</string>
+    <string name="show_on_the_air">正在播出</string>
+
+    <!-- Watchlist screen -->
+    <string name="watchlist_tab">想看</string>
+    <string name="watched_tab">看过</string>
+    <string name="all_tag">全部</string>
+    <string name="movie_tag">电影</string>
+    <string name="movie_only_tag">仅电影</string>
+    <string name="show_tag">剧集</string>
+    <string name="show_only_tag">仅剧集</string>
+    <string name="remove_option_popup_menu">从“%1$s”中移除</string>
+    <string name="move_to_list_option_popup_menu">移至“%1$s”</string>
+    <string name="add_option_popup_menu">添加到“%1$s”</string>
+    <string name="watchlist_sort_button">仅%1$s</string>
+    <string name="empty_list_header">你的片单是空的</string>
+    <string name="empty_list_message">搜索电影或剧集，将其添加到此片单。</string>
+    <string name="empty_movie_list_message">搜索电影，将其添加到此片单。</string>
+    <string name="empty_show_list_message">搜索剧集，将其添加到此片单。</string>
+    <string name="add_new_tab_description">新建片单按钮</string>
+    <string name="create_new_list_header">新建片单</string>
+    <string name="create_new_list_placeholder">片单名称</string>
+    <string name="create_new_list_button">创建</string>
+    <string name="rename_list">重命名片单</string>
+    <string name="save_list_button">保存</string>
+    <string name="edit_list">编辑片单</string>
+    <string name="drag_to_reorder">拖动以重新排序</string>
+    <plurals name="title_count">
+        <item quantity="other">%1$d 部作品</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="other">%1$d 部电影</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="other">%1$d 部剧集</item>
+    </plurals>
+    <string name="edit_list_description">编辑“%1$s”</string>
+    <string name="card_options_description">“%1$s”的选项</string>
+    <string name="delete_list_menu_item">删除片单</string>
+    <string name="list_name_already_exists">该片单名称已存在</string>
+    <string name="move_to_top">移至顶部</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="move_to_bottom">移至底部</string>
+    <string name="move_title">移动“%1$s”</string>
+    <string name="watchlist_sort_my_order">自定义顺序</string>
+    <string name="watchlist_sort_recently_added">最近添加</string>
+    <string name="move_to_other_list_item">移至其他片单</string>
+    <string name="move_to_other_list_header">移至</string>
+    <string name="delete_list_display_title">删除片单</string>
+    <string name="delete_list_display_body">确定要删除此片单吗？此操作无法撤销。</string>
+    <string name="delete_list_display_confirm_btn">删除片单</string>
+    <string name="delete_list_display_dismiss_btn">取消</string>
+    <string name="watchlist_sort_public_rating">大众评分</string>
+    <string name="watchlist_sort_personal_rating">我的评分</string>
+    <string name="watchlist_sort_options_header">筛选和排序</string>
+
+    <!-- Search screen -->
+    <string name="search_bar_placeholder">搜索电影、剧集或影人…</string>
+    <string name="search_top_results_tab">最佳结果</string>
+    <string name="search_movies_tab">电影</string>
+    <string name="search_shows_tab">剧集</string>
+    <string name="search_person_tab">影人</string>
+    <string name="search_error_title_message">抱歉…未找到结果 :(</string>
+    <string name="search_error_description_message">试试搜索其他电影、剧集或影人。</string>
+
+    <!-- Details screen -->
+    <string name="back_arrow_description">返回</string>
+    <string name="more_options_videos">视频</string>
+    <string name="more_options_similar">推荐</string>
+    <string name="images_tab">图片</string>
+    <string name="unknown">未知</string>
+    <string name="read_more_text">阅读更多</string>
+    <string name="see_all_button_label">查看全部</string>
+    <string name="see_all_movies_label">全部电影</string>
+    <string name="see_all_shows_label">全部剧集</string>
+    <string name="movie_details_production_country_title">制片国家/地区</string>
+    <string name="movie_details_release_date_label">上映日期</string>
+    <string name="show_details_duration_label">季数与集数</string>
+    <plurals name="seasons">
+        <item quantity="other">%1$d 季</item>
+    </plurals>
+    <plurals name="episodes">
+        <item quantity="other">%1$d 集</item>
+    </plurals>
+    <string name="show_details_first_air_date_label">首播日期</string>
+    <string name="show_details_last_air_date_label">最近播出日期</string>
+    <string name="movie_details_genres_label">类型</string>
+    <string name="movie_details_runtime_label">片长</string>
+    <string name="movie_details_director_label">导演</string>
+    <string name="show_details_created_by_label">主创</string>
+    <string name="content_details_status_label">状态</string>
+    <string name="content_status_released">已上映</string>
+    <string name="content_status_in_production">制作中</string>
+    <string name="content_status_post_production">后期制作</string>
+    <string name="content_status_planned">筹备中</string>
+    <string name="content_status_rumored">传闻</string>
+    <string name="content_status_canceled">已取消</string>
+    <string name="content_status_returning_series">连载中</string>
+    <string name="content_status_ended">已完结</string>
+    <string name="content_status_pilot">试播</string>
+    <string name="movie_details_budget_label">预算</string>
+    <string name="movie_details_revenue_label">票房</string>
+    <string name="content_details_stream_label">在线观看</string>
+    <string name="movie_details_cast_label">演员表</string>
+    <string name="person_details_born_label">出生日期</string>
+    <string name="person_details_born_in_label">出生地</string>
+    <string name="person_details_death_label">逝世日期</string>
+    <string name="january">1月</string>
+    <string name="february">2月</string>
+    <string name="march">3月</string>
+    <string name="april">4月</string>
+    <string name="may">5月</string>
+    <string name="june">6月</string>
+    <string name="july">7月</string>
+    <string name="august">8月</string>
+    <string name="september">9月</string>
+    <string name="october">10月</string>
+    <string name="november">11月</string>
+    <string name="december">12月</string>
+    <string name="full_date">%3$s年%1$s%2$d日</string>
+    <string name="runtime_hours_minutes">%1$d小时%2$d分钟</string>
+    <string name="runtime_hours">%1$d小时</string>
+    <string name="runtime_minutes">%1$d分钟</string>
+    <string name="manage_other_lists_popup_menu">管理其他片单</string>
+    <string name="manage_other_lists_header">添加到片单或从中移除</string>
+
+    <!-- Common -->
+    <string name="generic_error_message">抱歉，出了点问题…</string>
+    <string name="try_again_button">重试</string>
+    <string name="snackbar_item_added_in_list">已添加到“%1$s”</string>
+    <string name="snackbar_item_removed_from_list">已从“%1$s”中移除</string>
+    <string name="snackbar_items_removed_from_list">已从“%2$s”中移除 %1$d 部作品</string>
+    <string name="snackbar_item_moved_to_list">已移至“%1$s”</string>
+    <string name="snackbar_undo_text">撤销</string>
+    <string name="undefined_ratings">暂无</string>
+    <string name="rating_bottom_sheet_header">为这部作品评分</string>
+    <string name="rating_bottom_sheet_save_button">保存评分</string>
+    <string name="personal_ratings_add_rating">添加评分</string>
+    <string name="personal_ratings_clear">清除评分</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title_prefix">欢迎使用</string>
+    <string name="onboarding_welcome_title_app">CineTracker</string>
+    <string name="onboarding_welcome_desc">你的专属电影和剧集记录工具。</string>
+    <string name="onboarding_discover_title">发现电影\n与剧集</string>
+    <string name="onboarding_discover_desc">浏览热门内容，按片名搜索，找到你的下一部心头好。</string>
+    <string name="onboarding_lists_title">整理\n你的片单</string>
+    <string name="onboarding_lists_desc">创建自定义片单，记录看过的内容，规划接下来看什么。</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_create_new_list">新建\n片单</string>
+    <string name="onboarding_build_collection">打造你的收藏</string>
+
+    <!-- Details Onboarding Overlay -->
+    <string name="details_overlay_title_movie">喜欢这部电影吗？</string>
+    <string name="details_overlay_title_show">喜欢这部剧集吗？</string>
+    <string name="details_overlay_subtitle">记得把它加入你的片单！</string>
+    <string name="details_overlay_cta">知道了</string>
+
+    <!-- Add to List Bottom Sheet -->
+    <string name="add_to_list_sheet_title">保存到片单？</string>
+    <string name="add_to_list_no_thanks">不用了</string>
+
+    <!-- Engagement Notification Messages - Friday -->
+    <string name="notif_friday_1">电影之夜即将开始！这个周末看什么？</string>
+    <string name="notif_friday_2">周末到了！来看看“想看”片单里的作品吧</string>
+    <string name="notif_friday_3">周五啦！选好要看的电影或剧集了吗？</string>
+
+    <!-- Engagement Notification Messages - Sunday -->
+    <string name="notif_sunday_1">这个周末看了什么好片吗？别忘了加入“看过”片单！</string>
+    <string name="notif_sunday_2">周末即将结束，趁还记得，把看过的内容记录下来吧！</string>
+    <string name="notif_sunday_3">你的电影周末过得怎么样？更新一下“看过”片单吧！</string>
+
+    <!-- Notification Channel -->
+    <string name="engagement_reminders_channel_name">提醒</string>
+
+    <!-- Notification Dialog -->
+    <string name="notif_dialog_title">随时跟进</string>
+    <string name="notif_dialog_description">每周接收提醒，更新“想看”和“看过”片单。</string>
+    <string name="notif_dialog_enable">开启提醒</string>
+    <string name="notif_dialog_skip">暂不</string>
+
+    <!-- Settings -->
+    <string name="settings_title">设置</string>
+    <string name="settings_app_language">应用语言</string>
+    <string name="settings_region">地区</string>
+    <string name="settings_notifications">通知</string>
+    <string name="settings_language_picker_title">应用语言</string>
+    <string name="settings_region_picker_title">地区</string>
+    <string name="settings_avatar_picker_title">选择头像</string>
+    <string name="avatar_category_critters">小动物</string>
+    <string name="avatar_category_heroes">男英雄</string>
+    <string name="avatar_category_heroines">女英雄</string>
+    <string name="settings_version">版本</string>
+
+    <!-- Auth -->
+    <string name="auth_or_divider">或</string>
+    <string name="auth_sign_in_title">登录</string>
+    <string name="auth_sign_in_subtitle">记录你看过的每部电影和剧集</string>
+    <string name="auth_continue_google">使用 Google 继续</string>
+    <string name="auth_continue_email">使用邮箱继续</string>
+    <string name="auth_continue_without_account">不使用账户继续</string>
+    <string name="auth_create_account">创建账户</string>
+    <string name="auth_sign_in">登录</string>
+    <string name="auth_name_hint">姓名</string>
+    <string name="auth_email_hint">邮箱</string>
+    <string name="auth_password_hint">密码</string>
+    <string name="auth_already_have_account">已有账户？登录</string>
+    <string name="auth_no_account">没有账户？创建一个</string>
+    <string name="auth_forgot_password">忘记密码？</string>
+    <string name="auth_reset_email_sent">密码重置邮件已发送</string>
+    <string name="auth_reset_email_sent_detail">请检查收件箱和垃圾邮件文件夹，并在此设备上打开链接以重置密码。</string>
+    <string name="auth_reset_password_title">重置密码</string>
+    <string name="auth_reset_password_subtitle">输入你的邮箱，我们会向你发送重置密码的链接。</string>
+    <string name="auth_send_reset_link">发送重置链接</string>
+    <string name="auth_error_reset_password">无法发送重置邮件，请重试。</string>
+    <string name="auth_back_to_sign_in">返回登录</string>
+    <string name="auth_new_password_title">新密码</string>
+    <string name="auth_new_password_subtitle">请在下方输入新密码。</string>
+    <string name="auth_new_password_hint">新密码</string>
+    <string name="auth_confirm_password_hint">确认密码</string>
+    <string name="auth_save_password">保存密码</string>
+    <string name="auth_password_updated">密码已更新</string>
+    <string name="auth_error_passwords_dont_match">两次输入的密码不一致。</string>
+    <string name="auth_error_update_password">无法更新密码，请重试。</string>
+    <string name="auth_error_invalid_email">请输入有效的邮箱地址。</string>
+    <string name="auth_error_password_too_short">密码至少需要 6 个字符。</string>
+    <string name="auth_error_email_already_registered">该邮箱已注册账户。</string>
+    <string name="auth_error_incorrect_credentials">邮箱或密码不正确。</string>
+    <string name="auth_error_email_not_confirmed">请查看邮箱中的验证链接。</string>
+    <string name="auth_error_generic_sign_up">无法创建账户，请重试。</string>
+    <string name="auth_error_generic_sign_in">无法登录，请重试。</string>
+    <string name="settings_sign_in">登录 / 创建账户</string>
+    <string name="settings_sign_out">退出登录</string>
+    <string name="settings_delete_account">删除账户</string>
+    <string name="settings_sign_out_confirm">要退出你的账户吗？</string>
+    <string name="settings_delete_confirm">要删除你的账户吗？你的云端数据将被移除。</string>
+    <string name="dialog_cancel">取消</string>
+    <string name="dialog_keep">保留</string>
+    <string name="dialog_remove">移除</string>
+    <string name="dialog_delete">删除</string>
+
+    <!-- Account Announcement -->
+    <string name="announcement_tag">安全存储</string>
+    <string name="announcement_title">你的片单，</string>
+    <string name="announcement_title_accent">安心保存。</string>
+    <string name="announcement_body">将你的自定义片单和评分安全保存到云端。你的收藏会自动转移，一部也不会丢失。</string>
+    <string name="announcement_maybe_later">以后再说</string>
+
+    <string name="sync_backup_failed">无法备份你的片单。</string>
+    <string name="sync_sign_in_again">请重新登录，以继续备份你的片单。</string>
+
+</resources>

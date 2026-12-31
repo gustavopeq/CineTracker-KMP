@@ -1,0 +1,289 @@
+<resources>
+    <string name="app_name">CineTracker</string>
+
+    <!-- Main Navigation -->
+    <string name="main_nav_home">ホーム</string>
+    <string name="main_nav_browse">見つける</string>
+    <string name="main_nav_watchlist">リスト</string>
+    <string name="main_nav_search">検索</string>
+    <string name="main_nav_account">アカウント</string>
+
+    <!-- Home screen -->
+    <string name="see_details_button_text">詳細を見る</string>
+    <string name="trending_today_header">今日のトレンド</string>
+    <string name="home_my_watchlist_header">マイウォッチリスト</string>
+    <string name="carousel_see_all_button">すべて見る</string>
+    <string name="watchlist_carousel_empty_message">気になる作品はありましたか？観たい作品をウォッチリストに追加して、まとめて管理しましょう。</string>
+    <string name="person_featured_card_role_header">職種</string>
+    <string name="person_featured_card_known_for_header">代表作</string>
+    <string name="coming_soon_header">近日公開</string>
+    <string name="home_bottom_screen_message">ここにある作品はすべてチェック済みです！</string>
+    <string name="home_discover_more_button">もっと見つける</string>
+    <string name="app_logo_image_description">CineTrackerアプリのロゴ</string>
+    <string name="home_my_list">マイリスト</string>
+    <string name="home_in_my_list">追加済み</string>
+
+    <!-- Browse screen -->
+    <string name="movies_tab">映画</string>
+    <string name="shows_tab">TV番組</string>
+    <string name="sort_by_header">並べ替え</string>
+    <string name="filter_by_header">絞り込み</string>
+    <string name="now_playing">上映中</string>
+    <string name="upcoming_movies">近日公開</string>
+    <string name="popular_movies">人気</string>
+    <string name="top_rated_movies">高評価</string>
+    <string name="show_airing_today">本日放送</string>
+    <string name="show_popular">人気</string>
+    <string name="show_top_rated">高評価</string>
+    <string name="show_on_the_air">放送中</string>
+
+    <!-- Watchlist screen -->
+    <string name="watchlist_tab">ウォッチリスト</string>
+    <string name="watched_tab">視聴済み</string>
+    <string name="all_tag">すべて</string>
+    <string name="movie_tag">映画</string>
+    <string name="movie_only_tag">映画のみ</string>
+    <string name="show_tag">TV番組</string>
+    <string name="show_only_tag">TV番組のみ</string>
+    <string name="remove_option_popup_menu">「%1$s」から削除</string>
+    <string name="move_to_list_option_popup_menu">「%1$s」に移動</string>
+    <string name="add_option_popup_menu">「%1$s」に追加</string>
+    <string name="watchlist_sort_button">%1$sのみ</string>
+    <string name="empty_list_header">リストは空です</string>
+    <string name="empty_list_message">映画やTV番組を検索して、このリストに追加しましょう。</string>
+    <string name="empty_movie_list_message">映画を検索して、このリストに追加しましょう。</string>
+    <string name="empty_show_list_message">TV番組を検索して、このリストに追加しましょう。</string>
+    <string name="add_new_tab_description">新しいリストを作成するボタン</string>
+    <string name="create_new_list_header">新しいリストを作成</string>
+    <string name="create_new_list_placeholder">リスト名</string>
+    <string name="create_new_list_button">作成</string>
+    <string name="rename_list">リスト名を変更</string>
+    <string name="save_list_button">保存</string>
+    <string name="edit_list">リストを編集</string>
+    <string name="drag_to_reorder">ドラッグして並べ替え</string>
+    <plurals name="title_count">
+        <item quantity="other">%1$d作品</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="other">映画%1$d本</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="other">TV番組%1$d本</item>
+    </plurals>
+    <string name="edit_list_description">「%1$s」を編集</string>
+    <string name="card_options_description">「%1$s」のオプション</string>
+    <string name="delete_list_menu_item">リストを削除</string>
+    <string name="list_name_already_exists">同じ名前のリストがすでにあります</string>
+    <string name="move_to_top">一番上に移動</string>
+    <string name="move_up">上に移動</string>
+    <string name="move_down">下に移動</string>
+    <string name="move_to_bottom">一番下に移動</string>
+    <string name="move_title">「%1$s」を移動</string>
+    <string name="watchlist_sort_my_order">カスタム順</string>
+    <string name="watchlist_sort_recently_added">追加日が新しい順</string>
+    <string name="move_to_other_list_item">別のリストに移動</string>
+    <string name="move_to_other_list_header">移動先</string>
+    <string name="delete_list_display_title">リストを削除</string>
+    <string name="delete_list_display_body">このリストを削除しますか？この操作は取り消せません。</string>
+    <string name="delete_list_display_confirm_btn">リストを削除</string>
+    <string name="delete_list_display_dismiss_btn">キャンセル</string>
+    <string name="watchlist_sort_public_rating">みんなの評価</string>
+    <string name="watchlist_sort_personal_rating">自分の評価</string>
+    <string name="watchlist_sort_options_header">絞り込みと並べ替え</string>
+
+    <!-- Search screen -->
+    <string name="search_bar_placeholder">映画、TV番組、人物を検索…</string>
+    <string name="search_top_results_tab">上位の結果</string>
+    <string name="search_movies_tab">映画</string>
+    <string name="search_shows_tab">TV番組</string>
+    <string name="search_person_tab">人物</string>
+    <string name="search_error_title_message">結果が見つかりませんでした :(</string>
+    <string name="search_error_description_message">別の映画、TV番組、人物で検索してみてください。</string>
+
+    <!-- Details screen -->
+    <string name="back_arrow_description">戻る</string>
+    <string name="more_options_videos">動画</string>
+    <string name="more_options_similar">おすすめ</string>
+    <string name="images_tab">画像</string>
+    <string name="unknown">不明</string>
+    <string name="read_more_text">続きを読む</string>
+    <string name="see_all_button_label">すべて見る</string>
+    <string name="see_all_movies_label">すべての映画</string>
+    <string name="see_all_shows_label">すべてのTV番組</string>
+    <string name="movie_details_production_country_title">製作国</string>
+    <string name="movie_details_release_date_label">公開日</string>
+    <string name="show_details_duration_label">シーズン・話数</string>
+    <plurals name="seasons">
+        <item quantity="other">%1$dシーズン</item>
+    </plurals>
+    <plurals name="episodes">
+        <item quantity="other">全%1$d話</item>
+    </plurals>
+    <string name="show_details_first_air_date_label">初回放送日</string>
+    <string name="show_details_last_air_date_label">最終放送日</string>
+    <string name="movie_details_genres_label">ジャンル</string>
+    <string name="movie_details_runtime_label">上映時間</string>
+    <string name="movie_details_director_label">監督</string>
+    <string name="show_details_created_by_label">原案・制作</string>
+    <string name="content_details_status_label">ステータス</string>
+    <string name="content_status_released">公開済み</string>
+    <string name="content_status_in_production">製作中</string>
+    <string name="content_status_post_production">ポストプロダクション</string>
+    <string name="content_status_planned">企画中</string>
+    <string name="content_status_rumored">噂</string>
+    <string name="content_status_canceled">キャンセル</string>
+    <string name="content_status_returning_series">継続中</string>
+    <string name="content_status_ended">終了</string>
+    <string name="content_status_pilot">パイロット版</string>
+    <string name="movie_details_budget_label">製作費</string>
+    <string name="movie_details_revenue_label">興行収入</string>
+    <string name="content_details_stream_label">配信</string>
+    <string name="movie_details_cast_label">キャスト</string>
+    <string name="person_details_born_label">生年月日</string>
+    <string name="person_details_born_in_label">出身地</string>
+    <string name="person_details_death_label">没年月日</string>
+    <string name="january">1月</string>
+    <string name="february">2月</string>
+    <string name="march">3月</string>
+    <string name="april">4月</string>
+    <string name="may">5月</string>
+    <string name="june">6月</string>
+    <string name="july">7月</string>
+    <string name="august">8月</string>
+    <string name="september">9月</string>
+    <string name="october">10月</string>
+    <string name="november">11月</string>
+    <string name="december">12月</string>
+    <string name="full_date">%3$s年%1$s%2$d日</string>
+    <string name="runtime_hours_minutes">%1$d時間%2$d分</string>
+    <string name="runtime_hours">%1$d時間</string>
+    <string name="runtime_minutes">%1$d分</string>
+    <string name="manage_other_lists_popup_menu">他のリストを管理</string>
+    <string name="manage_other_lists_header">リストに追加または削除</string>
+
+    <!-- Common -->
+    <string name="generic_error_message">問題が発生しました…</string>
+    <string name="try_again_button">再試行</string>
+    <string name="snackbar_item_added_in_list">「%1$s」に追加しました</string>
+    <string name="snackbar_item_removed_from_list">「%1$s」から削除しました</string>
+    <string name="snackbar_items_removed_from_list">「%2$s」から%1$d作品を削除しました</string>
+    <string name="snackbar_item_moved_to_list">「%1$s」に移動しました</string>
+    <string name="snackbar_undo_text">元に戻す</string>
+    <string name="undefined_ratings">なし</string>
+    <string name="rating_bottom_sheet_header">この作品を評価</string>
+    <string name="rating_bottom_sheet_save_button">評価を保存</string>
+    <string name="personal_ratings_add_rating">評価を追加</string>
+    <string name="personal_ratings_clear">評価を消去</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title_prefix">ようこそ</string>
+    <string name="onboarding_welcome_title_app">CineTracker</string>
+    <string name="onboarding_welcome_desc">映画とTV番組をあなた専用に管理。</string>
+    <string name="onboarding_discover_title">映画とTV番組を\n見つけよう</string>
+    <string name="onboarding_discover_desc">話題の作品をチェックしたり、タイトルで検索したりして、次のお気に入りを見つけましょう。</string>
+    <string name="onboarding_lists_title">リストを\n整理しよう</string>
+    <string name="onboarding_lists_desc">オリジナルのリストを作成し、視聴済みの作品を記録して、次に観る作品を計画しましょう。</string>
+    <string name="onboarding_next">次へ</string>
+    <string name="onboarding_create_new_list">新しいリスト\nを作成</string>
+    <string name="onboarding_build_collection">コレクションを作ろう</string>
+
+    <!-- Details Onboarding Overlay -->
+    <string name="details_overlay_title_movie">この映画は気に入りましたか？</string>
+    <string name="details_overlay_title_show">このTV番組は気に入りましたか？</string>
+    <string name="details_overlay_subtitle">リストに追加しておきましょう！</string>
+    <string name="details_overlay_cta">OK</string>
+
+    <!-- Add to List Bottom Sheet -->
+    <string name="add_to_list_sheet_title">リストに保存しますか？</string>
+    <string name="add_to_list_no_thanks">いいえ</string>
+
+    <!-- Engagement Notification Messages - Friday -->
+    <string name="notif_friday_1">映画の夜がやってきます！今週末は何を観ますか？</string>
+    <string name="notif_friday_2">週末がやってきました！ウォッチリストの作品を楽しみましょう</string>
+    <string name="notif_friday_3">金曜日です！観たい映画やTV番組は決まりましたか？</string>
+
+    <!-- Engagement Notification Messages - Sunday -->
+    <string name="notif_sunday_1">今週末は何か楽しい作品を観ましたか？視聴済みリストへの追加をお忘れなく！</string>
+    <string name="notif_sunday_2">週末もそろそろ終わりです。忘れないうちに観た作品を記録しましょう！</string>
+    <string name="notif_sunday_3">映画の週末はいかがでしたか？視聴済みリストを更新しましょう！</string>
+
+    <!-- Notification Channel -->
+    <string name="engagement_reminders_channel_name">リマインダー</string>
+
+    <!-- Notification Dialog -->
+    <string name="notif_dialog_title">記録を忘れずに</string>
+    <string name="notif_dialog_description">ウォッチリストと視聴済みリストを更新するためのリマインダーを毎週お届けします。</string>
+    <string name="notif_dialog_enable">リマインダーを有効にする</string>
+    <string name="notif_dialog_skip">後で</string>
+
+    <!-- Settings -->
+    <string name="settings_title">設定</string>
+    <string name="settings_app_language">アプリの言語</string>
+    <string name="settings_region">地域</string>
+    <string name="settings_notifications">通知</string>
+    <string name="settings_language_picker_title">アプリの言語</string>
+    <string name="settings_region_picker_title">地域</string>
+    <string name="settings_avatar_picker_title">アバターを選択</string>
+    <string name="avatar_category_critters">動物</string>
+    <string name="avatar_category_heroes">ヒーロー</string>
+    <string name="avatar_category_heroines">ヒロイン</string>
+    <string name="settings_version">バージョン</string>
+
+    <!-- Auth -->
+    <string name="auth_or_divider">または</string>
+    <string name="auth_sign_in_title">ログイン</string>
+    <string name="auth_sign_in_subtitle">観た映画やTV番組をすべて記録しよう</string>
+    <string name="auth_continue_google">Googleで続ける</string>
+    <string name="auth_continue_email">メールアドレスで続ける</string>
+    <string name="auth_continue_without_account">アカウントなしで続ける</string>
+    <string name="auth_create_account">アカウントを作成</string>
+    <string name="auth_sign_in">ログイン</string>
+    <string name="auth_name_hint">名前</string>
+    <string name="auth_email_hint">メールアドレス</string>
+    <string name="auth_password_hint">パスワード</string>
+    <string name="auth_already_have_account">アカウントをお持ちの方はログイン</string>
+    <string name="auth_no_account">アカウントをお持ちでない方は新規作成</string>
+    <string name="auth_forgot_password">パスワードをお忘れですか？</string>
+    <string name="auth_reset_email_sent">再設定メールを送信しました</string>
+    <string name="auth_reset_email_sent_detail">受信トレイと迷惑メールフォルダを確認し、このデバイスでリンクを開いてパスワードを再設定してください。</string>
+    <string name="auth_reset_password_title">パスワードを再設定</string>
+    <string name="auth_reset_password_subtitle">メールアドレスを入力すると、パスワード再設定用のリンクをお送りします。</string>
+    <string name="auth_send_reset_link">リンクを送信</string>
+    <string name="auth_error_reset_password">再設定メールを送信できませんでした。もう一度お試しください。</string>
+    <string name="auth_back_to_sign_in">ログインに戻る</string>
+    <string name="auth_new_password_title">新しいパスワード</string>
+    <string name="auth_new_password_subtitle">新しいパスワードを入力してください。</string>
+    <string name="auth_new_password_hint">新しいパスワード</string>
+    <string name="auth_confirm_password_hint">パスワードを確認</string>
+    <string name="auth_save_password">パスワードを保存</string>
+    <string name="auth_password_updated">パスワードを更新しました</string>
+    <string name="auth_error_passwords_dont_match">パスワードが一致しません。</string>
+    <string name="auth_error_update_password">パスワードを更新できませんでした。もう一度お試しください。</string>
+    <string name="auth_error_invalid_email">有効なメールアドレスを入力してください。</string>
+    <string name="auth_error_password_too_short">パスワードは6文字以上で入力してください。</string>
+    <string name="auth_error_email_already_registered">このメールアドレスのアカウントはすでに存在します。</string>
+    <string name="auth_error_incorrect_credentials">メールアドレスまたはパスワードが正しくありません。</string>
+    <string name="auth_error_email_not_confirmed">メールに届いた確認用リンクをご確認ください。</string>
+    <string name="auth_error_generic_sign_up">アカウントを作成できませんでした。もう一度お試しください。</string>
+    <string name="auth_error_generic_sign_in">ログインできませんでした。もう一度お試しください。</string>
+    <string name="settings_sign_in">ログイン / アカウントを作成</string>
+    <string name="settings_sign_out">ログアウト</string>
+    <string name="settings_delete_account">アカウントを削除</string>
+    <string name="settings_sign_out_confirm">アカウントからログアウトしますか？</string>
+    <string name="settings_delete_confirm">アカウントを削除しますか？クラウド上のデータも削除されます。</string>
+    <string name="dialog_cancel">キャンセル</string>
+    <string name="dialog_keep">残す</string>
+    <string name="dialog_remove">削除</string>
+    <string name="dialog_delete">削除</string>
+
+    <!-- Account Announcement -->
+    <string name="announcement_tag">安全に保存</string>
+    <string name="announcement_title">あなたのリストを</string>
+    <string name="announcement_title_accent">守ります。</string>
+    <string name="announcement_body">リストと評価をクラウドに安全に保存できます。コレクションは自動的に転送されるので、作品が失われることはありません。</string>
+    <string name="announcement_maybe_later">後で</string>
+
+    <string name="sync_backup_failed">リストをバックアップできませんでした。</string>
+    <string name="sync_sign_in_again">リストのバックアップを続けるには、もう一度ログインしてください。</string>
+
+</resources>

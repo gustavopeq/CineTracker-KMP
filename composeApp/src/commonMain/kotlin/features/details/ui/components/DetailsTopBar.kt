@@ -12,6 +12,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,7 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -35,7 +38,6 @@ import cinetracker_kmp.composeapp.generated.resources.manage_other_lists_popup_m
 import cinetracker_kmp.composeapp.generated.resources.remove_option_popup_menu
 import cinetracker_kmp.composeapp.generated.resources.watched_tab
 import cinetracker_kmp.composeapp.generated.resources.watchlist_tab
-import common.ui.components.classicVerticalGradientBrush
 import common.ui.components.popup.GenericPopupMenu
 import common.ui.components.popup.PopupMenuItem
 import common.util.UiConstants
@@ -49,8 +51,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun DetailsTopBar(
     contentTitle: String,
-    currentHeaderPosY: Float,
-    initialHeaderPosY: Float? = null,
+    currentHeaderPosY: () -> Float,
+    initialHeaderPosY: () -> Float?,
     showWatchlistButton: Boolean,
     watchlistButtonVisible: Boolean = true,
     contentInWatchlistStatus: Map<Int, Boolean>,
@@ -61,28 +63,20 @@ fun DetailsTopBar(
 ) {
     val barHeightFloat = dpToPx(RETURN_TOP_BAR_HEIGHT.dp, density = LocalDensity.current)
 
-    val alphaLevel = if (initialHeaderPosY != null) {
-        currentHeaderPosY.mapValueToRange(
-            initialHeaderPosY - barHeightFloat * 2
-        )
-    } else {
-        1f
-    }
-
-    val gradientColor = listOf(
-        MaterialTheme.colorScheme.primary,
-        MaterialTheme.colorScheme.primary.copy(
-            alpha = (1f - (alphaLevel * 2)).coerceIn(minimumValue = 0f, maximumValue = 1f)
-        )
-    )
+    val barColor = MaterialTheme.colorScheme.primary
+    val showTitle by remember(currentHeaderPosY) { derivedStateOf { currentHeaderPosY() < 0 } }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(RETURN_TOP_BAR_HEIGHT.dp)
-            .classicVerticalGradientBrush(
-                colorList = gradientColor
-            )
+            .drawBehind {
+                val alphaLevel = initialHeaderPosY()?.let {
+                    currentHeaderPosY().mapValueToRange(it - barHeightFloat * 2)
+                } ?: 1f
+                val endColor = barColor.copy(alpha = (1f - (alphaLevel * 2)).coerceIn(0f, 1f))
+                drawRect(Brush.verticalGradient(listOf(barColor, endColor)))
+            }
             .zIndex(UiConstants.FOREGROUND_INDEX),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -99,7 +93,7 @@ fun DetailsTopBar(
             modifier = Modifier.weight(1f)
         ) {
             this@Row.AnimatedVisibility(
-                visible = currentHeaderPosY < 0,
+                visible = showTitle,
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {

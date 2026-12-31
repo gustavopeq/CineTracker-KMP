@@ -1,0 +1,289 @@
+<resources>
+    <string name="app_name">CineTracker</string>
+
+    <!-- Main Navigation -->
+    <string name="main_nav_home">홈</string>
+    <string name="main_nav_browse">둘러보기</string>
+    <string name="main_nav_watchlist">내 목록</string>
+    <string name="main_nav_search">검색</string>
+    <string name="main_nav_account">계정</string>
+
+    <!-- Home screen -->
+    <string name="see_details_button_text">자세히 보기</string>
+    <string name="trending_today_header">오늘의 인기</string>
+    <string name="home_my_watchlist_header">내 관심 목록</string>
+    <string name="carousel_see_all_button">모두 보기</string>
+    <string name="watchlist_carousel_empty_message">마음에 드는 작품이 있나요? 보고 싶은 작품을 관심 목록에 추가해 보세요.</string>
+    <string name="person_featured_card_role_header">직업</string>
+    <string name="person_featured_card_known_for_header">대표작</string>
+    <string name="coming_soon_header">공개 예정</string>
+    <string name="home_bottom_screen_message">여기 있는 작품을 모두 확인했어요!</string>
+    <string name="home_discover_more_button">더 둘러보기</string>
+    <string name="app_logo_image_description">CineTracker 앱 로고</string>
+    <string name="home_my_list">내 목록</string>
+    <string name="home_in_my_list">추가됨</string>
+
+    <!-- Browse screen -->
+    <string name="movies_tab">영화</string>
+    <string name="shows_tab">시리즈</string>
+    <string name="sort_by_header">정렬 기준</string>
+    <string name="filter_by_header">필터</string>
+    <string name="now_playing">현재 상영 중</string>
+    <string name="upcoming_movies">개봉 예정</string>
+    <string name="popular_movies">인기</string>
+    <string name="top_rated_movies">높은 평점</string>
+    <string name="show_airing_today">오늘 방영</string>
+    <string name="show_popular">인기</string>
+    <string name="show_top_rated">높은 평점</string>
+    <string name="show_on_the_air">방영 중</string>
+
+    <!-- Watchlist screen -->
+    <string name="watchlist_tab">관심 목록</string>
+    <string name="watched_tab">시청 완료</string>
+    <string name="all_tag">전체</string>
+    <string name="movie_tag">영화</string>
+    <string name="movie_only_tag">영화만</string>
+    <string name="show_tag">시리즈</string>
+    <string name="show_only_tag">시리즈만</string>
+    <string name="remove_option_popup_menu">‘%1$s’에서 삭제</string>
+    <string name="move_to_list_option_popup_menu">‘%1$s’(으)로 이동</string>
+    <string name="add_option_popup_menu">‘%1$s’에 추가</string>
+    <string name="watchlist_sort_button">%1$s만</string>
+    <string name="empty_list_header">목록이 비어 있어요</string>
+    <string name="empty_list_message">영화나 시리즈를 검색해 이 목록에 추가해 보세요.</string>
+    <string name="empty_movie_list_message">영화를 검색해 이 목록에 추가해 보세요.</string>
+    <string name="empty_show_list_message">시리즈를 검색해 이 목록에 추가해 보세요.</string>
+    <string name="add_new_tab_description">새 목록 만들기 버튼</string>
+    <string name="create_new_list_header">새 목록 만들기</string>
+    <string name="create_new_list_placeholder">목록 이름</string>
+    <string name="create_new_list_button">만들기</string>
+    <string name="rename_list">목록 이름 변경</string>
+    <string name="save_list_button">저장</string>
+    <string name="edit_list">목록 편집</string>
+    <string name="drag_to_reorder">드래그하여 순서 변경</string>
+    <plurals name="title_count">
+        <item quantity="other">작품 %1$d개</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="other">영화 %1$d편</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="other">시리즈 %1$d편</item>
+    </plurals>
+    <string name="edit_list_description">‘%1$s’ 편집</string>
+    <string name="card_options_description">‘%1$s’ 옵션</string>
+    <string name="delete_list_menu_item">목록 삭제</string>
+    <string name="list_name_already_exists">같은 이름의 목록이 이미 있어요</string>
+    <string name="move_to_top">맨 위로 이동</string>
+    <string name="move_up">위로 이동</string>
+    <string name="move_down">아래로 이동</string>
+    <string name="move_to_bottom">맨 아래로 이동</string>
+    <string name="move_title">‘%1$s’ 이동</string>
+    <string name="watchlist_sort_my_order">내 순서</string>
+    <string name="watchlist_sort_recently_added">최근 추가순</string>
+    <string name="move_to_other_list_item">다른 목록으로 이동</string>
+    <string name="move_to_other_list_header">이동할 목록</string>
+    <string name="delete_list_display_title">목록 삭제</string>
+    <string name="delete_list_display_body">이 목록을 삭제할까요? 삭제하면 되돌릴 수 없어요.</string>
+    <string name="delete_list_display_confirm_btn">목록 삭제</string>
+    <string name="delete_list_display_dismiss_btn">취소</string>
+    <string name="watchlist_sort_public_rating">전체 평점</string>
+    <string name="watchlist_sort_personal_rating">내 평점</string>
+    <string name="watchlist_sort_options_header">필터 및 정렬</string>
+
+    <!-- Search screen -->
+    <string name="search_bar_placeholder">영화, 시리즈, 인물 검색…</string>
+    <string name="search_top_results_tab">상위 검색결과</string>
+    <string name="search_movies_tab">영화</string>
+    <string name="search_shows_tab">시리즈</string>
+    <string name="search_person_tab">인물</string>
+    <string name="search_error_title_message">검색 결과가 없어요 :(</string>
+    <string name="search_error_description_message">다른 영화, 시리즈 또는 인물을 검색해 보세요.</string>
+
+    <!-- Details screen -->
+    <string name="back_arrow_description">뒤로</string>
+    <string name="more_options_videos">동영상</string>
+    <string name="more_options_similar">추천</string>
+    <string name="images_tab">이미지</string>
+    <string name="unknown">알 수 없음</string>
+    <string name="read_more_text">더 보기</string>
+    <string name="see_all_button_label">모두 보기</string>
+    <string name="see_all_movies_label">모든 영화</string>
+    <string name="see_all_shows_label">모든 시리즈</string>
+    <string name="movie_details_production_country_title">제작 국가</string>
+    <string name="movie_details_release_date_label">개봉일</string>
+    <string name="show_details_duration_label">시즌·에피소드</string>
+    <plurals name="seasons">
+        <item quantity="other">시즌 %1$d개</item>
+    </plurals>
+    <plurals name="episodes">
+        <item quantity="other">에피소드 %1$d개</item>
+    </plurals>
+    <string name="show_details_first_air_date_label">첫 방영일</string>
+    <string name="show_details_last_air_date_label">마지막 방영일</string>
+    <string name="movie_details_genres_label">장르</string>
+    <string name="movie_details_runtime_label">상영 시간</string>
+    <string name="movie_details_director_label">감독</string>
+    <string name="show_details_created_by_label">제작</string>
+    <string name="content_details_status_label">상태</string>
+    <string name="content_status_released">개봉</string>
+    <string name="content_status_in_production">제작 중</string>
+    <string name="content_status_post_production">후반 작업 중</string>
+    <string name="content_status_planned">기획 중</string>
+    <string name="content_status_rumored">루머</string>
+    <string name="content_status_canceled">취소됨</string>
+    <string name="content_status_returning_series">방영 중</string>
+    <string name="content_status_ended">종영</string>
+    <string name="content_status_pilot">파일럿</string>
+    <string name="movie_details_budget_label">제작비</string>
+    <string name="movie_details_revenue_label">수익</string>
+    <string name="content_details_stream_label">스트리밍</string>
+    <string name="movie_details_cast_label">출연진</string>
+    <string name="person_details_born_label">출생일</string>
+    <string name="person_details_born_in_label">출생지</string>
+    <string name="person_details_death_label">사망일</string>
+    <string name="january">1월</string>
+    <string name="february">2월</string>
+    <string name="march">3월</string>
+    <string name="april">4월</string>
+    <string name="may">5월</string>
+    <string name="june">6월</string>
+    <string name="july">7월</string>
+    <string name="august">8월</string>
+    <string name="september">9월</string>
+    <string name="october">10월</string>
+    <string name="november">11월</string>
+    <string name="december">12월</string>
+    <string name="full_date">%3$s년 %1$s %2$d일</string>
+    <string name="runtime_hours_minutes">%1$d시간 %2$d분</string>
+    <string name="runtime_hours">%1$d시간</string>
+    <string name="runtime_minutes">%1$d분</string>
+    <string name="manage_other_lists_popup_menu">다른 목록 관리</string>
+    <string name="manage_other_lists_header">목록에 추가 또는 삭제</string>
+
+    <!-- Common -->
+    <string name="generic_error_message">문제가 발생했어요…</string>
+    <string name="try_again_button">다시 시도</string>
+    <string name="snackbar_item_added_in_list">‘%1$s’에 추가했어요</string>
+    <string name="snackbar_item_removed_from_list">‘%1$s’에서 삭제했어요</string>
+    <string name="snackbar_items_removed_from_list">‘%2$s’에서 작품 %1$d개를 삭제했어요</string>
+    <string name="snackbar_item_moved_to_list">‘%1$s’(으)로 이동했어요</string>
+    <string name="snackbar_undo_text">실행 취소</string>
+    <string name="undefined_ratings">없음</string>
+    <string name="rating_bottom_sheet_header">이 작품 평가하기</string>
+    <string name="rating_bottom_sheet_save_button">평점 저장</string>
+    <string name="personal_ratings_add_rating">평점 추가</string>
+    <string name="personal_ratings_clear">평점 지우기</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title_prefix">환영합니다</string>
+    <string name="onboarding_welcome_title_app">CineTracker</string>
+    <string name="onboarding_welcome_desc">나만의 영화·시리즈 기록 앱.</string>
+    <string name="onboarding_discover_title">영화와 시리즈를\n발견하세요</string>
+    <string name="onboarding_discover_desc">인기 작품을 둘러보고 제목으로 검색해 다음에 볼 작품을 찾아보세요.</string>
+    <string name="onboarding_lists_title">나만의 목록을\n정리하세요</string>
+    <string name="onboarding_lists_desc">나만의 목록을 만들고, 본 작품을 기록하고, 다음에 볼 작품을 계획해 보세요.</string>
+    <string name="onboarding_next">다음</string>
+    <string name="onboarding_create_new_list">새 목록\n만들기</string>
+    <string name="onboarding_build_collection">나만의 컬렉션 만들기</string>
+
+    <!-- Details Onboarding Overlay -->
+    <string name="details_overlay_title_movie">이 영화가 마음에 드시나요?</string>
+    <string name="details_overlay_title_show">이 시리즈가 마음에 드시나요?</string>
+    <string name="details_overlay_subtitle">목록에 꼭 추가해 보세요!</string>
+    <string name="details_overlay_cta">확인</string>
+
+    <!-- Add to List Bottom Sheet -->
+    <string name="add_to_list_sheet_title">목록에 저장할까요?</string>
+    <string name="add_to_list_no_thanks">괜찮아요</string>
+
+    <!-- Engagement Notification Messages - Friday -->
+    <string name="notif_friday_1">영화의 밤이 다가와요! 이번 주말엔 무엇을 볼까요?</string>
+    <string name="notif_friday_2">주말이에요! 관심 목록의 작품을 볼 시간이에요</string>
+    <string name="notif_friday_3">신나는 금요일! 볼 영화나 시리즈를 정하셨나요?</string>
+
+    <!-- Engagement Notification Messages - Sunday -->
+    <string name="notif_sunday_1">이번 주말에 재미있는 작품을 보셨나요? 시청 완료 목록에 추가하는 걸 잊지 마세요!</string>
+    <string name="notif_sunday_2">주말이 끝나가요. 잊어버리기 전에 본 작품을 기록해 보세요!</string>
+    <string name="notif_sunday_3">영화와 함께한 주말은 어떠셨나요? 시청 완료 목록을 업데이트해 보세요!</string>
+
+    <!-- Notification Channel -->
+    <string name="engagement_reminders_channel_name">알림</string>
+
+    <!-- Notification Dialog -->
+    <string name="notif_dialog_title">꾸준히 기록하세요</string>
+    <string name="notif_dialog_description">관심 목록과 시청 완료 목록을 업데이트하도록 매주 알려 드려요.</string>
+    <string name="notif_dialog_enable">알림 켜기</string>
+    <string name="notif_dialog_skip">나중에</string>
+
+    <!-- Settings -->
+    <string name="settings_title">설정</string>
+    <string name="settings_app_language">앱 언어</string>
+    <string name="settings_region">지역</string>
+    <string name="settings_notifications">알림</string>
+    <string name="settings_language_picker_title">앱 언어</string>
+    <string name="settings_region_picker_title">지역</string>
+    <string name="settings_avatar_picker_title">아바타 선택</string>
+    <string name="avatar_category_critters">동물</string>
+    <string name="avatar_category_heroes">남자 히어로</string>
+    <string name="avatar_category_heroines">여자 히어로</string>
+    <string name="settings_version">버전</string>
+
+    <!-- Auth -->
+    <string name="auth_or_divider">또는</string>
+    <string name="auth_sign_in_title">로그인</string>
+    <string name="auth_sign_in_subtitle">내가 보는 모든 영화와 시리즈를 기록하세요</string>
+    <string name="auth_continue_google">Google로 계속하기</string>
+    <string name="auth_continue_email">이메일로 계속하기</string>
+    <string name="auth_continue_without_account">계정 없이 계속하기</string>
+    <string name="auth_create_account">계정 만들기</string>
+    <string name="auth_sign_in">로그인</string>
+    <string name="auth_name_hint">이름</string>
+    <string name="auth_email_hint">이메일</string>
+    <string name="auth_password_hint">비밀번호</string>
+    <string name="auth_already_have_account">이미 계정이 있나요? 로그인</string>
+    <string name="auth_no_account">계정이 없나요? 만들기</string>
+    <string name="auth_forgot_password">비밀번호를 잊으셨나요?</string>
+    <string name="auth_reset_email_sent">비밀번호 재설정 이메일을 보냈어요</string>
+    <string name="auth_reset_email_sent_detail">받은편지함과 스팸함을 확인하고, 이 기기에서 링크를 열어 비밀번호를 재설정하세요.</string>
+    <string name="auth_reset_password_title">비밀번호 재설정</string>
+    <string name="auth_reset_password_subtitle">이메일을 입력하면 비밀번호 재설정 링크를 보내 드려요.</string>
+    <string name="auth_send_reset_link">재설정 링크 보내기</string>
+    <string name="auth_error_reset_password">재설정 이메일을 보내지 못했어요. 다시 시도해 주세요.</string>
+    <string name="auth_back_to_sign_in">로그인으로 돌아가기</string>
+    <string name="auth_new_password_title">새 비밀번호</string>
+    <string name="auth_new_password_subtitle">아래에 새 비밀번호를 입력하세요.</string>
+    <string name="auth_new_password_hint">새 비밀번호</string>
+    <string name="auth_confirm_password_hint">비밀번호 확인</string>
+    <string name="auth_save_password">비밀번호 저장</string>
+    <string name="auth_password_updated">비밀번호를 변경했어요</string>
+    <string name="auth_error_passwords_dont_match">비밀번호가 일치하지 않아요.</string>
+    <string name="auth_error_update_password">비밀번호를 변경하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="auth_error_invalid_email">올바른 이메일 주소를 입력해 주세요.</string>
+    <string name="auth_error_password_too_short">비밀번호는 6자 이상이어야 해요.</string>
+    <string name="auth_error_email_already_registered">이 이메일로 만든 계정이 이미 있어요.</string>
+    <string name="auth_error_incorrect_credentials">이메일 또는 비밀번호가 올바르지 않아요.</string>
+    <string name="auth_error_email_not_confirmed">이메일에서 인증 링크를 확인해 주세요.</string>
+    <string name="auth_error_generic_sign_up">계정을 만들지 못했어요. 다시 시도해 주세요.</string>
+    <string name="auth_error_generic_sign_in">로그인하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="settings_sign_in">로그인 / 계정 만들기</string>
+    <string name="settings_sign_out">로그아웃</string>
+    <string name="settings_delete_account">계정 삭제</string>
+    <string name="settings_sign_out_confirm">계정에서 로그아웃할까요?</string>
+    <string name="settings_delete_confirm">계정을 삭제할까요? 클라우드 데이터도 삭제돼요.</string>
+    <string name="dialog_cancel">취소</string>
+    <string name="dialog_keep">유지</string>
+    <string name="dialog_remove">삭제</string>
+    <string name="dialog_delete">삭제</string>
+
+    <!-- Account Announcement -->
+    <string name="announcement_tag">안전한 저장</string>
+    <string name="announcement_title">내 목록을</string>
+    <string name="announcement_title_accent">안전하게.</string>
+    <string name="announcement_body">목록과 평점을 클라우드에 안전하게 저장하세요. 컬렉션이 자동으로 옮겨져 하나도 잃어버리지 않아요.</string>
+    <string name="announcement_maybe_later">나중에</string>
+
+    <string name="sync_backup_failed">목록을 백업하지 못했어요.</string>
+    <string name="sync_sign_in_again">목록을 계속 백업하려면 다시 로그인하세요.</string>
+
+</resources>

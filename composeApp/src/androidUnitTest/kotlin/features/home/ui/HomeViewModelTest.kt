@@ -23,8 +23,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -46,6 +49,7 @@ class HomeViewModelTest {
     private val listInteractor: ListInteractor = mockk()
     private val cachedFieldsBackfill: CachedFieldsBackfill = mockk()
     private val testDispatcher = StandardTestDispatcher()
+    private val appLanguage = MutableStateFlow("en-US")
 
     @Before
     fun setUp() {
@@ -60,6 +64,9 @@ class HomeViewModelTest {
         every { listInteractor.getAllLists() } returns flowOf(emptyList())
         every { listInteractor.verifyContentInLists(any(), any()) } returns flowOf(emptyMap())
         coEvery { cachedFieldsBackfill.backfillIfNeeded() } just runs
+        coEvery { cachedFieldsBackfill.refreshSavedTitles() } just runs
+        every { homeInteractor.getAppLanguage() } answers { appLanguage.value }
+        every { homeInteractor.getAppLanguageFlow() } returns appLanguage
     }
 
     @After
@@ -158,14 +165,90 @@ class HomeViewModelTest {
     // ── LoadHome event ────────────────────────────────────────────────────────
 
     @Test
-    fun `LoadHome event triggers getTrendingMulti again`() = runTest {
+    fun `LoadHome event loads again after a failed load`() = runTest {
+        coEvery { homeInteractor.getTrendingMulti() } returns HomeState().apply { setError("500") }
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.onEvent(HomeEvent.LoadHome)
         advanceUntilIdle()
 
-        coVerify(atLeast = 2) { homeInteractor.getTrendingMulti() }
+        coVerify(exactly = 2) { homeInteractor.getTrendingMulti() }
+    }
+
+    @Test
+    fun `LoadHome event does not load again what is already on screen`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onEvent(HomeEvent.LoadHome)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { homeInteractor.getTrendingMulti() }
+    }
+
+    @Test
+    fun `switching the language reloads Home and refreshes the saved titles`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        awaitIO()
+        advanceUntilIdle()
+
+        appLanguage.value = "fr-FR"
+        advanceUntilIdle()
+        awaitIO()
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { homeInteractor.getTrendingMulti() }
+        coVerify(exactly = 2) { homeInteractor.getTrendingPerson() }
+        coVerify(exactly = 2) { homeInteractor.getMoviesComingSoon() }
+        coVerify(exactly = 2) { cachedFieldsBackfill.refreshSavedTitles() }
+        assertEquals(DataLoadStatus.Success, viewModel.loadState.value)
+    }
+
+    @Test
+    fun `LoadHome event loads again when the device language changed`() = runTest {
+        var deviceLanguage = "en-US"
+        every { homeInteractor.getAppLanguage() } answers { deviceLanguage }
+        every { homeInteractor.getAppLanguageFlow() } returns flowOf("en-US")
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        deviceLanguage = "de-DE"
+        viewModel.onEvent(HomeEvent.LoadHome)
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { homeInteractor.getTrendingMulti() }
+    }
+
+    @Test
+    fun `LoadHome event while the first load is running does not load again`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(HomeEvent.LoadHome)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { homeInteractor.getTrendingMulti() }
+        coVerify(exactly = 1) { homeInteractor.getTrendingPerson() }
+        coVerify(exactly = 1) { homeInteractor.getMoviesComingSoon() }
+        assertEquals(DataLoadStatus.Success, viewModel.loadState.value)
+    }
+
+    @Test
+    fun `trending person and coming soon load at the same time`() = runTest {
+        coEvery { homeInteractor.getTrendingPerson() } coAnswers {
+            delay(100)
+            emptyList()
+        }
+        coEvery { homeInteractor.getMoviesComingSoon() } coAnswers {
+            delay(100)
+            emptyList()
+        }
+
+        val viewModel = createViewModel()
+        advanceTimeBy(101)
+
+        assertEquals(DataLoadStatus.Success, viewModel.loadState.value)
     }
 
     // ── OnError event ─────────────────────────────────────────────────────────

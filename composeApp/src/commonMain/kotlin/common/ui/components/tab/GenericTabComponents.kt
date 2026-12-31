@@ -25,15 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -81,7 +76,8 @@ fun GenericTabRow(
     selectedTabIndex: Int,
     tabList: List<TabItem>,
     updateSelectedTab: (Int, Boolean) -> Unit,
-    onLongClick: (Int, Offset) -> Unit = { _, _ -> }
+    onLongClick: (Int) -> Unit = {},
+    showDivider: Boolean = true
 ) {
     ScrollableTabRow(
         modifier = Modifier.fillMaxWidth(),
@@ -115,13 +111,16 @@ fun GenericTabRow(
                     onClick = {
                         updateSelectedTab(index, true)
                     },
-                    onLongClick = { offset ->
-                        onLongClick(index, offset)
-                    }
+                    onLongClick = { onLongClick(index) }
                 )
             }
         }
     }
+    if (showDivider) GenericTabDivider()
+}
+
+@Composable
+fun GenericTabDivider() {
     HorizontalDivider(
         color = MainBarGreyColor,
         modifier = Modifier
@@ -134,12 +133,11 @@ fun GenericTabRow(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GenericTab(text: String, isSelected: Boolean, onClick: () -> Unit, onLongClick: (Offset) -> Unit) {
-    var tabOffset by remember { mutableStateOf(Offset.Zero) }
+fun GenericTab(text: String, isSelected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val tabModifier = if (isSelected) {
         Modifier.basicMarquee(
             iterations = 1,
-            spacing = MarqueeSpacing(10.dp)
+            spacing = MarqueeSpacing(LARGE_PADDING.dp)
         )
     } else {
         Modifier
@@ -148,16 +146,13 @@ fun GenericTab(text: String, isSelected: Boolean, onClick: () -> Unit, onLongCli
     Tab(
         modifier = Modifier
             .padding(horizontal = DEFAULT_PADDING.dp)
-            .wrapContentWidth()
-            .onGloballyPositioned { coordinates ->
-                tabOffset = coordinates.localToRoot(Offset.Zero)
-            },
+            .wrapContentWidth(),
         selected = isSelected,
         onClick = {}
     ) {
         Box(
             modifier = Modifier.combinedClickable(
-                onLongClick = { onLongClick(tabOffset) },
+                onLongClick = onLongClick,
                 onClick = {
                     AppHaptics.light()
                     onClick()

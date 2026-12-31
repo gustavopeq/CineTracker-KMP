@@ -10,10 +10,10 @@ import auth.model.UserPreferencesDto
 import auth.platform.PlatformSignInProvider
 import auth.platform.TokenStorage
 import auth.service.AuthResult
+import auth.service.SessionManager
 import auth.service.SupabaseAuthService
 import auth.service.SyncService
 import common.util.platform.PlatformUtils
-import database.repository.DatabaseRepository
 import database.repository.SettingsRepository
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
@@ -27,9 +27,7 @@ import io.mockk.runs
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -42,7 +40,6 @@ class AuthRepositoryImplTest {
     private val signInProvider: PlatformSignInProvider = mockk()
     private val settingsRepository: SettingsRepository = mockk(relaxUnitFun = true)
     private val syncService: SyncService = mockk(relaxUnitFun = true)
-    private val databaseRepository: DatabaseRepository = mockk(relaxUnitFun = true)
 
     private lateinit var repository: AuthRepositoryImpl
 
@@ -63,9 +60,16 @@ class AuthRepositoryImplTest {
         mockkObject(PlatformUtils)
         every { PlatformUtils.applyAppLocale(any()) } just runs
         mockkStatic("features.settings.ui.model.AvatarItemKt")
-        coEvery { syncService.performUpload(any()) } returns AuthResult.Success(Unit)
-        coEvery { syncService.hasCloudData(any(), any()) } returns false
-        coEvery { syncService.performDownload(any(), any()) } returns AuthResult.Success(Unit)
+        coEvery { syncService.sync() } returns AuthResult.Success(Unit)
+        every { tokenStorage.getAuthTokens() } returns null
+        every { tokenStorage.getUserId() } answers { tokenStorage.getAuthTokens()?.userId }
+        every { settingsRepository.getLocalDataOwner() } returns null
+        every { settingsRepository.getAppLanguage() } returns null
+        every { settingsRepository.getAppRegion() } returns null
+        every { settingsRepository.getPreferencesOwner() } returns null
+        every { settingsRepository.getSyncedLanguage() } returns null
+        every { settingsRepository.isLanguageUnsaved() } returns false
+        every { settingsRepository.isRegionUnsaved() } returns false
         repository =
             AuthRepositoryImpl(
                 service,
@@ -73,7 +77,7 @@ class AuthRepositoryImplTest {
                 signInProvider,
                 settingsRepository,
                 syncService,
-                databaseRepository
+                SessionManager(service, tokenStorage)
             )
     }
 
@@ -268,6 +272,22 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `signInWithGoogle returns error when token exchange fails`() = runTest {
+        coEvery {
+            signInProvider.signInWithGoogle()
+        } returns SignInResult.IdToken(token = "google-id-token", provider = "google")
+        coEvery {
+            service.signInWithIdToken("google", "google-id-token")
+        } returns AuthResult.Error("Unacceptable audience")
+
+        val result = repository.signInWithGoogle()
+
+        assertIs<AuthResult.Error>(result)
+        assertEquals("Unacceptable audience", result.message)
+        assertIs<AuthState.LoggedOut>(repository.authState.value)
+    }
+
+    @Test
     fun `signInWithGoogle returns error when provider throws exception`() = runTest {
         coEvery {
             signInProvider.signInWithGoogle()
@@ -302,29 +322,24 @@ class AuthRepositoryImplTest {
     // region signOut
 
     @Test
-    fun `signOut clears tokens and avatar and resets database on success`() = runTest {
-        every { tokenStorage.getAccessToken() } returns "test-access"
-        coEvery { service.signOut("test-access") } returns AuthResult.Success(Unit)
+    fun `signOut clears the avatar and emits LoggedOut`() = runTest {
+        coEvery { syncService.signOut() } returns AuthResult.Success(Unit)
 
         val result = repository.signOut()
 
         assertIs<AuthResult.Success<Unit>>(result)
-        verify { tokenStorage.clearTokens() }
         verify { settingsRepository.clearUserAvatar() }
-        coVerify { databaseRepository.resetToDefaults() }
         assertIs<AuthState.LoggedOut>(repository.authState.value)
     }
 
     @Test
-    fun `signOut clears tokens but preserves database on server error`() = runTest {
-        every { tokenStorage.getAccessToken() } returns "test-access"
-        coEvery { service.signOut("test-access") } returns AuthResult.Error("Server error")
+    fun `signOut emits LoggedOut even when the server does not answer`() = runTest {
+        coEvery { syncService.signOut() } returns AuthResult.Error("Server error")
 
-        repository.signOut()
+        val result = repository.signOut()
 
-        verify { tokenStorage.clearTokens() }
+        assertIs<AuthResult.Error>(result)
         assertIs<AuthState.LoggedOut>(repository.authState.value)
-        coVerify(exactly = 0) { databaseRepository.resetToDefaults() }
     }
 
     // endregion
@@ -332,65 +347,105 @@ class AuthRepositoryImplTest {
     // region deleteAccount
 
     @Test
-    fun `deleteAccount clears tokens and avatar on success`() = runTest {
-        every { tokenStorage.getAccessToken() } returns "test-access"
-        coEvery { service.deleteAccount("test-access") } returns AuthResult.Success(Unit)
+    fun `deleteAccount clears the avatar and emits LoggedOut on success`() = runTest {
+        coEvery { syncService.deleteAccount() } returns AuthResult.Success(Unit)
 
         val result = repository.deleteAccount()
 
         assertIs<AuthResult.Success<Unit>>(result)
-        verify { tokenStorage.clearTokens() }
         verify { settingsRepository.clearUserAvatar() }
         assertIs<AuthState.LoggedOut>(repository.authState.value)
     }
 
     @Test
-    fun `deleteAccount does not clear tokens on failure`() = runTest {
-        every { tokenStorage.getAccessToken() } returns "test-access"
-        coEvery { service.deleteAccount("test-access") } returns AuthResult.Error("Forbidden")
+    fun `deleteAccount keeps the user signed in on failure`() = runTest {
+        every { tokenStorage.getAuthTokens() } returns AuthTokens("access", "refresh", "user-123", "Test User")
+        coEvery { syncService.deleteAccount() } returns AuthResult.Error("Forbidden")
+        repository.restoreSession()
 
         val result = repository.deleteAccount()
 
         assertIs<AuthResult.Error>(result)
-        verify(exactly = 0) { tokenStorage.clearTokens() }
+        assertIs<AuthState.LoggedIn>(repository.authState.value)
+        verify(exactly = 0) { settingsRepository.clearUserAvatar() }
     }
 
     // endregion
 
-    // region refreshTokenIfNeeded
+    // region session
 
     @Test
-    fun `refreshTokenIfNeeded refreshes and stores new tokens`() = runTest {
-        every { tokenStorage.getRefreshToken() } returns "old-refresh"
-        coEvery { service.refreshToken("old-refresh") } returns AuthResult.Success(testSession)
+    fun `restoreSession records the signed-in account as owner of the local lists`() {
+        every { tokenStorage.getAuthTokens() } returns AuthTokens("access", "refresh", "user-123", "Test User")
 
-        val result = repository.refreshTokenIfNeeded()
+        repository.restoreSession()
 
-        assertTrue(result)
-        verify {
-            tokenStorage.saveTokens(
-                AuthTokens(
-                    accessToken = "test-access",
-                    refreshToken = "test-refresh",
-                    userId = "user-123",
-                    displayName = "Test User"
-                )
-            )
-        }
+        verify { settingsRepository.setLocalDataOwner("user-123") }
     }
 
     @Test
-    fun `refreshTokenIfNeeded returns false when no refresh token`() = runTest {
-        every { tokenStorage.getRefreshToken() } returns null
+    fun `restoreSession keeps an owner that is already recorded`() {
+        every { tokenStorage.getAuthTokens() } returns AuthTokens("access", "refresh", "user-123", "Test User")
+        every { settingsRepository.getLocalDataOwner() } returns "someone-else"
 
-        val result = repository.refreshTokenIfNeeded()
+        repository.restoreSession()
 
-        assertFalse(result)
+        verify(exactly = 0) { settingsRepository.setLocalDataOwner(any()) }
+    }
+
+    @Test
+    fun `a session the server rejects emits LoggedOut`() = runTest {
+        every { tokenStorage.getAuthTokens() } returns AuthTokens("old-access", "old-refresh", "user-123", "Test User")
+        every { tokenStorage.getAccessToken() } returns "old-access"
+        every { tokenStorage.getRefreshToken() } returns "old-refresh"
+        coEvery { service.fetchUserPreferences("old-access", "user-123") } returns AuthResult.Error("expired", 401)
+        coEvery { service.refreshToken("old-refresh") } returns AuthResult.Error("Invalid Refresh Token", 400)
+        repository.restoreSession()
+
+        repository.fetchAndApplyPreferences()
+
+        assertIs<AuthState.LoggedOut>(repository.authState.value)
+        verify { tokenStorage.clearTokens() }
     }
 
     // endregion
 
     // region fetchAndApplyPreferences
+
+    @Test
+    fun `fetchAndApplyPreferences keeps a newer device language and saves it to the cloud`() = runTest {
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { settingsRepository.getUserAvatar() } returns "girl_avatar_3"
+        every { settingsRepository.getAppLanguage() } returns "de-DE"
+        every { settingsRepository.getAppRegion() } returns "ES"
+        every { settingsRepository.isLanguageUnsaved() } returns true
+        val cloud = UserPreferencesDto("user-123", "girl_avatar_3", "fr-FR", "ES")
+        coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(listOf(cloud))
+        coEvery { service.upsertUserPreferences("test-access", any()) } returns AuthResult.Success(Unit)
+
+        repository.fetchAndApplyPreferences()
+
+        verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
+        verify(exactly = 0) { PlatformUtils.applyAppLocale(any()) }
+        coVerify { service.upsertUserPreferences("test-access", cloud.copy(appLanguage = "de-DE")) }
+    }
+
+    @Test
+    fun `fetchAndApplyPreferences keeps the regional variant picked on the device`() = runTest {
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { PlatformUtils.getAppLanguageOverride() } returns "es-MX"
+        val cloud = UserPreferencesDto("user-123", "girl_avatar_3", "es-ES", "MX")
+        coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(listOf(cloud))
+
+        repository.fetchAndApplyPreferences()
+
+        verify { settingsRepository.setAppLanguage("es-ES") }
+        verify { PlatformUtils.applyAppLocale("es-MX") }
+    }
 
     @Test
     fun `fetchAndApplyPreferences applies remote values locally`() = runTest {
@@ -459,7 +514,7 @@ class AuthRepositoryImplTest {
     // region auth sync integration
 
     @Test
-    fun `signUpWithEmail calls performUpload on success`() = runTest {
+    fun `signUpWithEmail syncs on success`() = runTest {
         coEvery {
             service.signUpWithEmail("test@test.com", "password", "Test")
         } returns AuthResult.Success(testSession)
@@ -476,11 +531,11 @@ class AuthRepositoryImplTest {
 
         repository.signUpWithEmail("test@test.com", "password", "Test")
 
-        coVerify { syncService.performUpload(testSession.accessToken) }
+        coVerify { syncService.sync() }
     }
 
     @Test
-    fun `signInWithEmail downloads when cloud data exists`() = runTest {
+    fun `signInWithEmail syncs on success`() = runTest {
         coEvery {
             service.signInWithEmail("test@test.com", "password")
         } returns AuthResult.Success(testSession)
@@ -498,37 +553,10 @@ class AuthRepositoryImplTest {
         every { settingsRepository.getAppLanguage() } returns "en-US"
         every { settingsRepository.getAppRegion() } returns "US"
         coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
-        coEvery { syncService.hasCloudData(testSession.accessToken, "user-123") } returns true
 
         repository.signInWithEmail("test@test.com", "password")
 
-        coVerify { syncService.performDownload(testSession.accessToken, "user-123") }
-    }
-
-    @Test
-    fun `signInWithEmail uploads when no cloud data`() = runTest {
-        coEvery {
-            service.signInWithEmail("test@test.com", "password")
-        } returns AuthResult.Success(testSession)
-        every { tokenStorage.getAccessToken() } returns "test-access"
-        every { tokenStorage.getAuthTokens() } returns AuthTokens(
-            accessToken = "test-access",
-            refreshToken = "test-refresh",
-            userId = "user-123",
-            displayName = "Test User"
-        )
-        coEvery {
-            service.fetchUserPreferences("test-access", "user-123")
-        } returns AuthResult.Success(emptyList())
-        every { settingsRepository.getUserAvatar() } returns null
-        every { settingsRepository.getAppLanguage() } returns "en-US"
-        every { settingsRepository.getAppRegion() } returns "US"
-        coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
-        coEvery { syncService.hasCloudData(testSession.accessToken, "user-123") } returns false
-
-        repository.signInWithEmail("test@test.com", "password")
-
-        coVerify { syncService.performUpload(testSession.accessToken) }
+        coVerify { syncService.sync() }
     }
 
     // endregion
@@ -675,46 +703,6 @@ class AuthRepositoryImplTest {
 
     // endregion
 
-    // region signOut additional
-
-    @Test
-    fun `signOut with null access token still clears tokens and emits LoggedOut`() = runTest {
-        every { tokenStorage.getAccessToken() } returns null
-        coEvery { service.signOut("") } returns AuthResult.Success(Unit)
-
-        repository.signOut()
-
-        verify { tokenStorage.clearTokens() }
-        verify { settingsRepository.clearUserAvatar() }
-        assertIs<AuthState.LoggedOut>(repository.authState.value)
-    }
-
-    // endregion
-
-    // region deleteAccount additional
-
-    @Test
-    fun `deleteAccount resets database on success`() = runTest {
-        every { tokenStorage.getAccessToken() } returns "test-access"
-        coEvery { service.deleteAccount("test-access") } returns AuthResult.Success(Unit)
-
-        repository.deleteAccount()
-
-        coVerify { databaseRepository.resetToDefaults() }
-    }
-
-    @Test
-    fun `deleteAccount does not reset database on failure`() = runTest {
-        every { tokenStorage.getAccessToken() } returns "test-access"
-        coEvery { service.deleteAccount("test-access") } returns AuthResult.Error("Forbidden")
-
-        repository.deleteAccount()
-
-        coVerify(exactly = 0) { databaseRepository.resetToDefaults() }
-    }
-
-    // endregion
-
     // region resetPassword
 
     @Test
@@ -735,20 +723,6 @@ class AuthRepositoryImplTest {
 
         assertIs<AuthResult.Error>(result)
         assertEquals("Rate limited", result.message)
-    }
-
-    // endregion
-
-    // region refreshTokenIfNeeded additional
-
-    @Test
-    fun `refreshTokenIfNeeded returns false when refresh fails`() = runTest {
-        every { tokenStorage.getRefreshToken() } returns "old-refresh"
-        coEvery { service.refreshToken("old-refresh") } returns AuthResult.Error("Invalid token")
-
-        val result = repository.refreshTokenIfNeeded()
-
-        assertFalse(result)
     }
 
     // endregion
@@ -942,35 +916,106 @@ class AuthRepositoryImplTest {
 
     // endregion
 
-    // region signInWithGoogle additional (sync)
+    // region language saved to the cloud
 
     @Test
-    fun `signInWithGoogle downloads when cloud data exists`() = runTest {
-        coEvery {
-            signInProvider.signInWithGoogle()
-        } returns SignInResult.IdToken(token = "google-id-token", provider = "google")
-        coEvery {
-            service.signInWithIdToken("google", "google-id-token")
-        } returns AuthResult.Success(testSession)
+    fun `signUpWithEmail saves the device language when none was picked`() = runTest {
+        assertSignUpSavesLanguage(stored = null, deviceLocale = "fr-FR", expected = "fr-FR")
+    }
+
+    @Test
+    fun `signUpWithEmail saves the language of the same family for another region`() = runTest {
+        assertSignUpSavesLanguage(stored = null, deviceLocale = "pt-PT", expected = "pt-BR")
+    }
+
+    @Test
+    fun `signUpWithEmail saves English for a language the app does not ship`() = runTest {
+        assertSignUpSavesLanguage(stored = null, deviceLocale = "nl-NL", expected = "en-US")
+    }
+
+    @Test
+    fun `signUpWithEmail saves the picked language over the device language`() = runTest {
+        assertSignUpSavesLanguage(stored = "ja-JP", deviceLocale = "fr-FR", expected = "ja-JP")
+    }
+
+    @Test
+    fun `first sign-in without cloud preferences saves the device language`() = runTest {
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
         every { tokenStorage.getAccessToken() } returns "test-access"
-        every { tokenStorage.getAuthTokens() } returns AuthTokens(
-            accessToken = "test-access",
-            refreshToken = "test-refresh",
-            userId = "user-123",
-            displayName = "Test User"
-        )
-        coEvery {
-            service.fetchUserPreferences("test-access", "user-123")
-        } returns AuthResult.Success(emptyList())
         every { settingsRepository.getUserAvatar() } returns null
-        every { settingsRepository.getAppLanguage() } returns "en-US"
-        every { settingsRepository.getAppRegion() } returns "US"
+        every { settingsRepository.getAppLanguage() } returns null
+        every { settingsRepository.getAppRegion() } returns "DE"
+        every { PlatformUtils.getLocale() } returns "de-DE"
+        coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(emptyList())
         coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
-        coEvery { syncService.hasCloudData(testSession.accessToken, "user-123") } returns true
 
-        repository.signInWithGoogle()
+        repository.fetchAndApplyPreferences()
 
-        coVerify { syncService.performDownload(testSession.accessToken, "user-123") }
+        coVerify { service.upsertUserPreferences("test-access", match { it.appLanguage == "de-DE" }) }
+    }
+
+    private suspend fun assertSignUpSavesLanguage(stored: String?, deviceLocale: String, expected: String) {
+        coEvery { service.signUpWithEmail(any(), any(), any()) } returns AuthResult.Success(testSession)
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { settingsRepository.getAppLanguage() } returns stored
+        every { settingsRepository.getAppRegion() } returns "US"
+        every { PlatformUtils.getLocale() } returns deviceLocale
+        every { PlatformUtils.getUserLanguage() } returns deviceLocale.substringBefore("-")
+        coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
+
+        repository.signUpWithEmail("test@test.com", "password", "Test User")
+
+        coVerify { service.upsertUserPreferences("test-access", match { it.appLanguage == expected }) }
+    }
+
+    @Test
+    fun `signUpWithEmail saves the device region when none was picked`() = runTest {
+        assertSignUpSavesRegion(stored = null, deviceCountry = "GB", expected = "GB")
+    }
+
+    @Test
+    fun `signUpWithEmail saves US for a region the app does not offer`() = runTest {
+        assertSignUpSavesRegion(stored = null, deviceCountry = "ZZ", expected = "US")
+    }
+
+    @Test
+    fun `signUpWithEmail saves the picked region over the device region`() = runTest {
+        assertSignUpSavesRegion(stored = "JP", deviceCountry = "GB", expected = "JP")
+    }
+
+    @Test
+    fun `first sign-in without cloud preferences saves the device region`() = runTest {
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { settingsRepository.getUserAvatar() } returns null
+        every { settingsRepository.getAppLanguage() } returns "de-DE"
+        every { settingsRepository.getAppRegion() } returns null
+        every { PlatformUtils.getUserCountry() } returns "AT"
+        coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(emptyList())
+        coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
+
+        repository.fetchAndApplyPreferences()
+
+        coVerify { service.upsertUserPreferences("test-access", match { it.appRegion == "AT" }) }
+    }
+
+    private suspend fun assertSignUpSavesRegion(stored: String?, deviceCountry: String, expected: String) {
+        coEvery { service.signUpWithEmail(any(), any(), any()) } returns AuthResult.Success(testSession)
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { settingsRepository.getAppLanguage() } returns "en-US"
+        every { settingsRepository.getAppRegion() } returns stored
+        every { PlatformUtils.getUserCountry() } returns deviceCountry
+        coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
+
+        repository.signUpWithEmail("test@test.com", "password", "Test User")
+
+        coVerify { service.upsertUserPreferences("test-access", match { it.appRegion == expected }) }
     }
 
     // endregion

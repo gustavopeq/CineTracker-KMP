@@ -27,7 +27,7 @@ object UiConstants {
     const val BACKDROP_ASPECT_RATIO = 16f / 9f
     const val FOREGROUND_INDEX = 1f
     const val BACKGROUND_INDEX = -1f
-    const val RATING_STAR_DEFAULT_SIZE = 22
+    const val RATING_STAR_DEFAULT_SIZE = 24
     const val CLASSIC_BUTTON_BORDER_SIZE = 4
     const val ERROR_ANIMATION_SIZE = 100
     const val DELAY_UPDATE_POPUP_TEXT_MS = 100L
@@ -48,10 +48,11 @@ object UiConstants {
     const val BROWSE_CARD_PADDING_HORIZONTAL = 4
     const val BROWSE_CARD_PADDING_VERTICAL = 8
     const val BROWSE_CARD_DEFAULT_ELEVATION = 2
-    const val BROWSE_SCAFFOLD_HEIGHT_OFFSET = 15
+    const val BROWSE_SCAFFOLD_HEIGHT_OFFSET = DEFAULT_MARGIN
     const val BROWSE_SCAFFOLD_EXTRA_HEIGHT = 5
-    const val BROWSE_TAB_ROW_OFFSET_HEIGHT = 10
+    const val BROWSE_TAB_ROW_OFFSET_HEIGHT = DEFAULT_PADDING
     const val BROWSE_SORT_ICON_SIZE = 32
+    const val LIST_PLACEHOLDER_COUNT = 6
 
     // Rating Slider
     const val RATING_SLIDER_THUMB_SIZE = 28
@@ -61,7 +62,7 @@ object UiConstants {
     // Details
     const val DETAILS_TITLE_IMAGE_OFFSET_PERCENT = 0.7f
     const val DETAILS_CAST_PICTURE_SIZE = 100
-    const val DETAILS_CAST_CARD_HEIGHT = 185
+    const val DETAILS_CAST_CARD_HEIGHT = 188
     const val VIDEOS_BORDER_SIZE = 4
     const val MAX_COUNT_MORE_LIKE_THIS_CARDS = 10
     const val RETURN_TOP_BAR_HEIGHT = 64
@@ -75,24 +76,24 @@ object UiConstants {
 
     // Watchlist
     const val WATCHLIST_IMAGE_WIDTH = 100
-    const val WATCHLIST_ADD_NEW_ICON_SIZE = 35
+    const val WATCHLIST_ADD_NEW_ICON_SIZE = 36
     const val NEW_LIST_MAX_CHARACTERS = 35
 
     // Search
-    const val SEARCH_FILTER_BUTTON_HEIGHT = 30
+    const val SEARCH_FILTER_BUTTON_HEIGHT = 32
     const val SEARCH_CARDS_WIDTH = 350
     const val SEARCH_DEBOUNCE_TIME_MS = 1500L
 
     // Home
     const val HOME_BACKGROUND_OFFSET_PERCENT = 0.5f
     const val HOME_BACKGROUND_ALPHA = 0.3f
-    const val CAROUSEL_CARDS_WIDTH = 150
-    const val PERSON_FEATURED_IMAGE_WIDTH = 150
+    const val CAROUSEL_CARDS_WIDTH = 152
+    const val PERSON_FEATURED_IMAGE_WIDTH = 152
     const val PERSON_FEATURED_TITLE_MAX_LINES = 2
-    const val CAROUSEL_RATING_STAR_SIZE = 18
+    const val CAROUSEL_RATING_STAR_SIZE = 20
 
     // Settings
-    const val PROFILE_AVATAR_SIZE = 145
+    const val PROFILE_AVATAR_SIZE = 144
     const val PROFILE_AVATAR_IMAGE_FRACTION = 0.8f
     const val SETTINGS_AVATAR_BOTTOM_SPACING = 48
     const val SETTINGS_BACK_ICON_SIZE = 24

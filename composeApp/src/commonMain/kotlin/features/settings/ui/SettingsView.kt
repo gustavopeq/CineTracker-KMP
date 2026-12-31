@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,9 @@ fun SettingsScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val currentAvatarKey by viewModel.currentAvatarKey.collectAsState()
 
+    // The region name follows the app language, which may have changed since this screen was last shown.
+    LaunchedEffect(Unit) { viewModel.onEvent(SettingsEvent.Refresh) }
+
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -108,7 +112,7 @@ fun SettingsScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .clickable(onClick = goToAuth)
-                        .padding(vertical = 14.dp)
+                        .padding(vertical = DEFAULT_MARGIN.dp)
                 )
             }
             Spacer(modifier = Modifier.height(DEFAULT_MARGIN.dp))

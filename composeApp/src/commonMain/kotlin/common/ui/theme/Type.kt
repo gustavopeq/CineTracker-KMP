@@ -15,7 +15,7 @@ val AppTypography =
             fontFamily = FontFamily.SansSerif,
             fontSize = 32.sp,
             fontWeight = FontWeight(400),
-            lineHeight = 28.sp
+            lineHeight = 40.sp
         ),
         displayMedium =
         TextStyle(

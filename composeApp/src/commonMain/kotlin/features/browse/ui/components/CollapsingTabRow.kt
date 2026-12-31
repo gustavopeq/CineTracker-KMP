@@ -125,7 +125,7 @@ private fun TabIndicator(width: Dp, left: Dp, pagerState: PagerState) {
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentSize(Alignment.BottomStart)
-            .offset(x = animateIndicatorOffset.x.dp - 10.dp)
+            .offset(x = animateIndicatorOffset.x.dp)
             .width(width)
             .height(2.dp)
             .background(color = MaterialTheme.colorScheme.secondary)

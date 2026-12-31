@@ -16,9 +16,12 @@ import database.repository.SettingsRepository
 import features.details.domain.DetailsInteractor
 import features.details.events.DetailsEvents
 import features.details.state.DetailsSnackbarState
+import features.details.state.DetailsState
 import features.watchlist.ui.model.DefaultLists
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -153,22 +156,23 @@ class DetailsViewModel(
         _detailsFailedLoading.value = false
         viewModelScope.launch {
             fetchDetails()
-            detailsInteractor.getStreamingProviders(contentId, mediaType)
             if (_loadState.value == DataLoadStatus.Success) {
                 fetchAdditionalInfo()
             }
         }
     }
 
-    private suspend fun fetchDetails() {
+    private suspend fun fetchDetails() = coroutineScope {
+        val castDetails = async { detailsInteractor.getContentCastById(contentId, mediaType) }
         val detailsState = detailsInteractor.getContentDetailsById(contentId, mediaType)
 
         if (detailsState.isFailed()) {
+            castDetails.cancel()
             _loadState.value = DataLoadStatus.Failed
         } else {
             _contentDetails.value = detailsState.detailsInfo.value
             updateCachedFieldsInDb()
-            fetchCastDetails()
+            showCastDetails(castDetails.await())
         }
     }
 
@@ -183,8 +187,7 @@ class DetailsViewModel(
         )
     }
 
-    private suspend fun fetchCastDetails() {
-        val castDetailsState = detailsInteractor.getContentCastById(contentId, mediaType)
+    private fun showCastDetails(castDetailsState: DetailsState) {
         if (castDetailsState.isFailed()) {
             _loadState.value = DataLoadStatus.Failed
         } else {
@@ -204,21 +207,21 @@ class DetailsViewModel(
         }
     }
 
-    private suspend fun fetchAdditionalInfo() {
+    private suspend fun fetchAdditionalInfo() = coroutineScope {
         when (mediaType) {
             MediaType.MOVIE, MediaType.SHOW -> {
-                _contentVideos.value = detailsInteractor.getContentVideosById(
-                    contentId,
-                    mediaType
-                )
-                _contentSimilar.value = detailsInteractor.getRecommendationsContentById(
-                    contentId,
-                    mediaType
-                )
+                val videos = async { detailsInteractor.getContentVideosById(contentId, mediaType) }
+                val similar = async { detailsInteractor.getRecommendationsContentById(contentId, mediaType) }
+                val (videoList, similarList) = videos.await() to similar.await()
+                _contentVideos.value = videoList
+                _contentSimilar.value = similarList
             }
             MediaType.PERSON -> {
-                _personCredits.value = detailsInteractor.getPersonCreditsById(contentId)
-                _personImages.value = detailsInteractor.getPersonImages(contentId)
+                val credits = async { detailsInteractor.getPersonCreditsById(contentId) }
+                val images = async { detailsInteractor.getPersonImages(contentId) }
+                val (creditList, imageList) = credits.await() to images.await()
+                _personCredits.value = creditList
+                _personImages.value = imageList
             }
             else -> {}
         }

@@ -26,9 +26,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -166,6 +168,44 @@ class DetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(DataLoadStatus.Success, viewModel.loadState.value)
+    }
+
+    @Test
+    fun `details and cast load at the same time and providers are not requested again`() = runTest {
+        stubSuccessfulMovieDetails()
+        coEvery { detailsInteractor.getContentDetailsById(1, MediaType.MOVIE) } coAnswers {
+            delay(100)
+            DetailsState().apply { detailsInfo.value = fakeDetailedContent() }
+        }
+        coEvery { detailsInteractor.getContentCastById(1, MediaType.MOVIE) } coAnswers {
+            delay(100)
+            DetailsState()
+        }
+
+        val viewModel = createViewModel()
+        advanceTimeBy(101)
+
+        assertEquals(DataLoadStatus.Success, viewModel.loadState.value)
+        advanceUntilIdle()
+        coVerify(exactly = 0) { detailsInteractor.getStreamingProviders(any(), any()) }
+    }
+
+    @Test
+    fun `videos and recommendations load at the same time`() = runTest {
+        stubSuccessfulMovieDetails()
+        coEvery { detailsInteractor.getContentVideosById(1, MediaType.MOVIE) } coAnswers {
+            delay(100)
+            listOf(Videos(key = "abc", name = "Trailer", publishedAt = "2024-01-01"))
+        }
+        coEvery { detailsInteractor.getRecommendationsContentById(1, MediaType.MOVIE) } coAnswers {
+            delay(100)
+            emptyList()
+        }
+
+        val viewModel = createViewModel()
+        advanceTimeBy(101)
+
+        assertEquals(1, viewModel.contentVideos.value.size)
     }
 
     @Test

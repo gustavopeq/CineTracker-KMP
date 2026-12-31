@@ -10,6 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -23,6 +25,7 @@ class SettingsRepositoryImplTest {
     @Before
     fun setUp() {
         MockKAnnotations.init(this)
+        every { settings.getStringOrNull("app_language") } returns null
         repository = SettingsRepositoryImpl(settings)
     }
 
@@ -139,6 +142,27 @@ class SettingsRepositoryImplTest {
     }
 
     @Test
+    fun `setAppLanguage with null removes the stored value`() {
+        repository.setAppLanguage(null)
+
+        verify { settings.remove("app_language") }
+    }
+
+    @Test
+    fun `hasOwnAppLanguage reads the stored flag`() {
+        every { settings.getBoolean("has_own_app_language", false) } returns true
+
+        assertTrue(repository.hasOwnAppLanguage())
+    }
+
+    @Test
+    fun `setHasOwnAppLanguage stores the flag`() {
+        repository.setHasOwnAppLanguage(true)
+
+        verify { settings.putBoolean("has_own_app_language", true) }
+    }
+
+    @Test
     fun `getAppRegion returns stored value when present`() {
         every { settings.getStringOrNull("app_region") } returns "BR"
 
@@ -196,5 +220,67 @@ class SettingsRepositoryImplTest {
         repository.setAccountAnnouncementSeen()
 
         verify { settings.putBoolean("account_announcement_seen", true) }
+    }
+
+    @Test
+    fun `synced list names are saved and read back`() {
+        var stored: String? = null
+        every { settings.putString("synced_list_names", any()) } answers { stored = secondArg() }
+        every { settings.getStringOrNull("synced_list_names") } answers { stored }
+        assertEquals(emptyMap(), repository.getSyncedListNames())
+
+        repository.setSyncedListNames(mapOf(3 to "horror", 4 to "sci fi"))
+
+        assertEquals(mapOf(3 to "horror", 4 to "sci fi"), repository.getSyncedListNames())
+        repository.setSyncedListNames(emptyMap())
+        verify { settings.remove("synced_list_names") }
+    }
+
+    @Test
+    fun `appLanguageChanges holds the language that was set last`() = runTest {
+        every { settings.getStringOrNull("app_language") } returns "en-US"
+        val repository = SettingsRepositoryImpl(settings)
+        assertEquals("en-US", repository.appLanguageChanges.first())
+
+        repository.setAppLanguage("fr-FR")
+
+        assertEquals("fr-FR", repository.appLanguageChanges.first())
+    }
+
+    @Test
+    fun `setPreferencesOwner stores the user id`() {
+        repository.setPreferencesOwner("user-1")
+
+        verify { settings.putString("preferences_owner", "user-1") }
+    }
+
+    @Test
+    fun `setSyncedLanguage stores the language and removes it when cleared`() {
+        repository.setSyncedLanguage("it-IT")
+        repository.setSyncedLanguage(null)
+
+        verify { settings.putString("synced_language", "it-IT") }
+        verify { settings.remove("synced_language") }
+    }
+
+    @Test
+    fun `unsaved picks are flagged and read back`() {
+        every { settings.getBoolean("language_unsaved", false) } returns true
+        every { settings.getBoolean("region_unsaved", false) } returns false
+
+        repository.setLanguageUnsaved(true)
+        repository.setRegionUnsaved(false)
+
+        verify { settings.putBoolean("language_unsaved", true) }
+        verify { settings.putBoolean("region_unsaved", false) }
+        assertTrue(repository.isLanguageUnsaved())
+        assertFalse(repository.isRegionUnsaved())
+    }
+
+    @Test
+    fun `setSavedTitlesLanguage stores the language`() {
+        repository.setSavedTitlesLanguage("it-IT")
+
+        verify { settings.putString("saved_titles_language", "it-IT") }
     }
 }

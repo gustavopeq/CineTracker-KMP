@@ -8,6 +8,8 @@
 
     <application
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
@@ -35,6 +37,15 @@
                     android:host="auth-callback" />
             </intent-filter>
         </activity>
+        <!-- Below Android 13, AppCompat only keeps the in-app language across restarts with this opt-in. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
         <receiver
             android:name="com.projects.cinetracker.notification.EngagementNotificationReceiver"
             android:exported="false" />

@@ -48,14 +48,14 @@ import common.ui.theme.PrimaryGreyColor
 import common.ui.theme.PrimaryYellowColor
 import common.ui.theme.SecondaryGreyColor
 import common.util.UiConstants.DEFAULT_MARGIN
+import common.util.UiConstants.DEFAULT_PADDING
 import common.util.UiConstants.LARGE_PADDING
 import common.util.UiConstants.SYSTEM_BOTTOM_NAV_PADDING
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val ANNOUNCEMENT_BOTTOM_SPACING = 58
+private const val ANNOUNCEMENT_BOTTOM_SPACING = 56
 private const val TAG_ICON_SIZE = 16
-private const val TAG_INNER_SPACING = 6
 private const val TAG_CORNER_RADIUS = 16
 private const val TITLE_FONT_SIZE = 36
 private const val BUTTON_HEIGHT = 56
@@ -155,7 +155,7 @@ private fun SecuredStorageTag() {
                 color = MainBarGreyColor,
                 shape = RoundedCornerShape(TAG_CORNER_RADIUS.dp)
             )
-            .padding(horizontal = LARGE_PADDING.dp, vertical = TAG_INNER_SPACING.dp),
+            .padding(horizontal = LARGE_PADDING.dp, vertical = DEFAULT_PADDING.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -164,7 +164,7 @@ private fun SecuredStorageTag() {
             modifier = Modifier.size(TAG_ICON_SIZE.dp),
             tint = PrimaryYellowColor
         )
-        Spacer(modifier = Modifier.width(TAG_INNER_SPACING.dp))
+        Spacer(modifier = Modifier.width(DEFAULT_PADDING.dp))
         Text(
             text = stringResource(Res.string.announcement_tag).uppercase(),
             fontSize = TAG_FONT_SIZE.sp,

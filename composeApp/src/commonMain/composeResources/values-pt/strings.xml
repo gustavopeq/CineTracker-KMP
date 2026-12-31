@@ -57,7 +57,36 @@
     <string name="create_new_list_header">Criar uma nova lista</string>
     <string name="create_new_list_placeholder">NOME DA NOVA LISTA</string>
     <string name="create_new_list_button">Criar</string>
-    <string name="delete_list_pop_up_item">Excluir</string>
+    <string name="rename_list">Renomear lista</string>
+    <string name="save_list_button">Salvar</string>
+    <string name="edit_list">Editar lista</string>
+    <string name="drag_to_reorder">Arraste para reordenar</string>
+    <plurals name="title_count">
+        <item quantity="one">%1$d título</item>
+        <item quantity="many">%1$d títulos</item>
+        <item quantity="other">%1$d títulos</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="one">%1$d filme</item>
+        <item quantity="many">%1$d filmes</item>
+        <item quantity="other">%1$d filmes</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+    <string name="edit_list_description">Editar %1$s</string>
+    <string name="card_options_description">Opções de %1$s</string>
+    <string name="delete_list_menu_item">Excluir lista</string>
+    <string name="list_name_already_exists">Já existe uma lista com esse nome</string>
+    <string name="move_to_top">Mover para o topo</string>
+    <string name="move_up">Mover para cima</string>
+    <string name="move_down">Mover para baixo</string>
+    <string name="move_to_bottom">Mover para o final</string>
+    <string name="move_title">Mover %1$s</string>
+    <string name="watchlist_sort_my_order">Minha ordem</string>
+    <string name="watchlist_sort_recently_added">Adicionados recentemente</string>
     <string name="move_to_other_list_item">Mover para outra lista</string>
     <string name="move_to_other_list_header">Mover para</string>
     <string name="delete_list_display_title">Excluir Lista</string>
@@ -135,6 +164,10 @@
     <string name="october">Outubro</string>
     <string name="november">Novembro</string>
     <string name="december">Dezembro</string>
+    <string name="full_date">%1$s %2$d, %3$s</string>
+    <string name="runtime_hours_minutes">%1$dh %2$dm</string>
+    <string name="runtime_hours">%1$dh</string>
+    <string name="runtime_minutes">%1$dm</string>
     <string name="manage_other_lists_popup_menu">Gerenciar outras listas</string>
     <string name="manage_other_lists_header">Adicionar ou Remover das listas</string>
 
@@ -143,6 +176,7 @@
     <string name="try_again_button">Tentar Novamente</string>
     <string name="snackbar_item_added_in_list">Adicionado a %1$s</string>
     <string name="snackbar_item_removed_from_list">Removido de %1$s</string>
+    <string name="snackbar_items_removed_from_list">%1$d títulos removidos de %2$s</string>
     <string name="snackbar_item_moved_to_list">Movido para %1$s</string>
     <string name="snackbar_undo_text">Desfazer</string>
     <string name="undefined_ratings">N/D</string>
@@ -258,5 +292,8 @@
     <string name="announcement_title_accent">preservadas.</string>
     <string name="announcement_body">Salve com segurança suas listas e avaliações na nuvem. Suas coleções serão transferidas automaticamente, e você nunca vai perder nenhum item.</string>
     <string name="announcement_maybe_later">Talvez depois</string>
+
+    <string name="sync_backup_failed">Não foi possível fazer backup das suas listas.</string>
+    <string name="sync_sign_in_again">Entre novamente para continuar fazendo backup das suas listas.</string>
 
 </resources>

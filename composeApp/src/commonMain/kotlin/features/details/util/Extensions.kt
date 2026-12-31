@@ -1,19 +1,22 @@
 package features.details.util
 
 import androidx.compose.runtime.Composable
+import cinetracker_kmp.composeapp.generated.resources.Res
+import cinetracker_kmp.composeapp.generated.resources.runtime_hours
+import cinetracker_kmp.composeapp.generated.resources.runtime_hours_minutes
+import cinetracker_kmp.composeapp.generated.resources.runtime_minutes
 import common.util.platform.StringFormat.toFormattedCurrency
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun Int.formatRuntime(): String {
-    val runtimeHours: Int = this / 60
-    val runtimeMinutes = this % 60
+    val hours = this / 60
+    val minutes = this % 60
 
-    return if (runtimeHours != 0 && runtimeMinutes != 0) {
-        "${runtimeHours}h ${runtimeMinutes}m"
-    } else if (runtimeHours != 0) {
-        "${runtimeHours}h"
-    } else {
-        "${runtimeMinutes}m"
+    return when {
+        hours == 0 -> stringResource(Res.string.runtime_minutes, minutes)
+        minutes == 0 -> stringResource(Res.string.runtime_hours, hours)
+        else -> stringResource(Res.string.runtime_hours_minutes, hours, minutes)
     }
 }
 

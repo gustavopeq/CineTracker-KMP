@@ -2,18 +2,16 @@ package database.repository
 
 import auth.service.SyncService
 import common.domain.models.util.MediaType
+import common.util.platform.DateUtils
 import database.dao.ContentEntityDao
 import database.dao.ListEntityDao
-import database.dao.PersonalRatingDao
 import database.model.ContentEntity
 import database.model.ListEntity
-import features.watchlist.ui.model.DefaultLists
 import kotlinx.coroutines.flow.Flow
 
 class DatabaseRepositoryImpl(
     private val contentEntityDao: ContentEntityDao,
     private val listEntityDao: ListEntityDao,
-    private val personalRatingDao: PersonalRatingDao,
     private val syncService: SyncService
 ) : DatabaseRepository {
 
@@ -62,6 +60,15 @@ class DatabaseRepositoryImpl(
             mediaType = mediaType.name
         )
 
+    override suspend fun reorderList(listId: Int, order: List<Pair<Int, MediaType>>) {
+        contentEntityDao.reorder(
+            listId = listId,
+            order = order.map { (contentId, mediaType) -> contentId to mediaType.name },
+            now = DateUtils.getCurrentTimeMillis()
+        )
+        syncService.requestUpload()
+    }
+
     override suspend fun moveItemToList(
         contentId: Int,
         mediaType: MediaType,
@@ -82,6 +89,9 @@ class DatabaseRepositoryImpl(
     }
 
     override suspend fun reinsertItem(contentEntity: ContentEntity) {
+        // The list may be gone by the time Undo is tapped, and the foreign key would throw.
+        if (listEntityDao.getAllSnapshot().none { it.listId == contentEntity.listId }) return
+        // No-op if the title was added again, thanks to the unique index.
         contentEntityDao.insert(contentEntity)
         syncService.requestUpload()
     }
@@ -105,6 +115,15 @@ class DatabaseRepositoryImpl(
         }
     }
 
+    override suspend fun renameList(listId: Int, listName: String): Boolean {
+        val newListName = listName.lowercase()
+        if (listEntityDao.getOtherListCountByName(newListName, excludedListId = listId) > 0) return false
+
+        listEntityDao.renameList(listId = listId, listName = newListName)
+        syncService.requestUpload()
+        return true
+    }
+
     override suspend fun clearList(listId: Int) {
         contentEntityDao.deleteAllByListId(listId)
         syncService.requestUpload()
@@ -115,27 +134,10 @@ class DatabaseRepositoryImpl(
         syncService.requestUpload()
     }
 
-    override suspend fun resetToDefaults() {
-        listEntityDao.deleteAll()
-        personalRatingDao.deleteAll()
-        listEntityDao.insertAll(
-            listOf(
-                ListEntity(
-                    listId = DefaultLists.WATCHLIST.listId,
-                    listName = DefaultLists.WATCHLIST.name.lowercase(),
-                    isDefault = true
-                ),
-                ListEntity(
-                    listId = DefaultLists.WATCHED.listId,
-                    listName = DefaultLists.WATCHED.name.lowercase(),
-                    isDefault = true
-                )
-            )
-        )
-    }
-
     override suspend fun getEntitiesWithMissingCachedFields(): List<ContentEntity> =
         contentEntityDao.getEntitiesWithMissingCachedFields()
+
+    override suspend fun getAllItems(): List<ContentEntity> = contentEntityDao.getAllSnapshot()
 
     override suspend fun updateCachedFields(
         contentId: Int,

@@ -10,6 +10,7 @@ import features.watchlist.ui.components.WatchlistTabItem
 import features.watchlist.ui.model.DefaultLists
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class WatchlistInteractor(
@@ -17,7 +18,7 @@ class WatchlistInteractor(
     private val personalRatingRepository: PersonalRatingRepository
 ) {
 
-    private var lastRemovedItem: ContentEntity? = null
+    private var lastRemovedItems: List<ContentEntity> = emptyList()
     private var lastMovedListId: Int? = null
 
     fun getListContentWithRatings(listId: Int): Flow<List<GenericContent>> = combine(
@@ -39,36 +40,49 @@ class WatchlistInteractor(
             posterPath = entity.posterPath.orEmpty(),
             backdropPath = "",
             mediaType = MediaType.getType(entity.mediaType),
-            personalRating = ratingsMap[entity.contentId]
+            personalRating = ratingsMap[entity.contentId],
+            addedAt = entity.createdAt
         )
     }
 
-    suspend fun removeContentFromDatabase(contentId: Int, mediaType: MediaType, listId: Int) {
-        lastRemovedItem = databaseRepository.deleteItem(
+    /** Returns false when the title was not in the list, for example on a double tap. */
+    suspend fun removeContentFromDatabase(
+        contentId: Int,
+        mediaType: MediaType,
+        listId: Int,
+        addToUndo: Boolean = false
+    ): Boolean {
+        val removedItem = databaseRepository.deleteItem(
             contentId = contentId,
             mediaType = mediaType,
             listId = listId
-        )
+        ) ?: return false
+        lastRemovedItems = if (addToUndo) lastRemovedItems + removedItem else listOf(removedItem)
+        return true
     }
 
     suspend fun moveItemToList(contentId: Int, mediaType: MediaType, currentListId: Int, newListId: Int) {
-        lastRemovedItem = databaseRepository.moveItemToList(
-            contentId = contentId,
-            mediaType = mediaType,
-            currentListId = currentListId,
-            newListId = newListId
+        val wasInTargetList = databaseRepository.searchItems(contentId, mediaType).first()
+            .any { it.listId == newListId }
+        lastRemovedItems = listOfNotNull(
+            databaseRepository.moveItemToList(
+                contentId = contentId,
+                mediaType = mediaType,
+                currentListId = currentListId,
+                newListId = newListId
+            )
         )
-        lastMovedListId = newListId
+        // Undo must not delete a title the target list already had.
+        lastMovedListId = newListId.takeUnless { wasInTargetList }
     }
 
     suspend fun undoItemRemoved() {
-        lastRemovedItem?.let { contentEntity ->
-            databaseRepository.reinsertItem(contentEntity)
-        }
+        lastRemovedItems.forEach { databaseRepository.reinsertItem(it) }
+        lastRemovedItems = emptyList()
     }
 
     suspend fun undoMovedItem() {
-        lastRemovedItem?.let { contentEntity ->
+        lastRemovedItems.lastOrNull()?.let { contentEntity ->
             databaseRepository.reinsertItem(contentEntity)
             lastMovedListId?.let {
                 databaseRepository.deleteItem(
@@ -104,6 +118,10 @@ class WatchlistInteractor(
             tabItem.tabIndex = index
         }
         allWatchlistTabs
+    }
+
+    suspend fun reorderList(listId: Int, order: List<GenericContent>) {
+        databaseRepository.reorderList(listId, order.map { it.id to it.mediaType })
     }
 
     suspend fun deleteList(listId: Int) {

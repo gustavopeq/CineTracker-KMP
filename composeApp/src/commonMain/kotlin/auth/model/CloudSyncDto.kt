@@ -21,6 +21,8 @@ data class CloudContentUpload(
     @SerialName("media_type") val mediaType: String,
     @SerialName("local_list_id") val localListId: Int,
     @SerialName("created_at") val createdAt: Long,
+    // No default: the app's JSON leaves defaults out, and the server keeps its old value for a missing key.
+    @SerialName("sort_order") val sortOrder: Long?,
     val title: String = "",
     @SerialName("poster_path") val posterPath: String? = null,
     @SerialName("vote_average") val voteAverage: Float = 0f
@@ -56,8 +58,10 @@ data class CloudListDownload(
 data class CloudContentDownload(
     @SerialName("content_id") val contentId: Int,
     @SerialName("media_type") val mediaType: String,
-    @SerialName("list_id") val listId: String,
+    // Null when the upload named a list that it did not include.
+    @SerialName("list_id") val listId: String? = null,
     @SerialName("created_at") val createdAt: Long,
+    @SerialName("sort_order") val sortOrder: Long? = null,
     val title: String = "",
     @SerialName("poster_path") val posterPath: String? = null,
     @SerialName("vote_average") val voteAverage: Float = 0f
@@ -85,6 +89,7 @@ fun ContentEntity.toCloudContentUpload() = CloudContentUpload(
     mediaType = mediaType,
     localListId = listId,
     createdAt = createdAt,
+    sortOrder = sortOrder,
     title = title,
     posterPath = posterPath,
     voteAverage = voteAverage
@@ -107,6 +112,7 @@ fun CloudContentDownload.toContentEntity(localListId: Int) = ContentEntity(
     mediaType = mediaType,
     listId = localListId,
     createdAt = createdAt,
+    sortOrder = sortOrder ?: createdAt,
     title = title,
     posterPath = posterPath,
     voteAverage = voteAverage

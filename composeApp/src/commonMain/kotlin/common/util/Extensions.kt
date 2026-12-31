@@ -9,6 +9,7 @@ import cinetracker_kmp.composeapp.generated.resources.april
 import cinetracker_kmp.composeapp.generated.resources.august
 import cinetracker_kmp.composeapp.generated.resources.december
 import cinetracker_kmp.composeapp.generated.resources.february
+import cinetracker_kmp.composeapp.generated.resources.full_date
 import cinetracker_kmp.composeapp.generated.resources.january
 import cinetracker_kmp.composeapp.generated.resources.july
 import cinetracker_kmp.composeapp.generated.resources.june
@@ -56,7 +57,7 @@ fun String.formatDate(): String {
     }
 
     return if (monthFormated != null && day != null) {
-        "$monthFormated $day, $year"
+        stringResource(Res.string.full_date, monthFormated, day, year)
     } else {
         stringResource(Res.string.unknown)
     }

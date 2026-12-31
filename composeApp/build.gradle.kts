@@ -96,6 +96,7 @@ kotlin {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.ktor.client.mock)
                 implementation(libs.mockk)
                 implementation(libs.turbine)
             }
@@ -209,6 +210,19 @@ buildkonfig {
         buildConfigField(STRING, "GOOGLE_IOS_CLIENT_ID", getLocalProperty("GOOGLE_IOS_CLIENT_ID"))
     }
 }
+
+// Without these the app installs and runs, but sign-in and cloud backup call localhost and fail.
+val checkServerConfig by tasks.registering {
+    val missing = listOf("SUPABASE_URL", "SUPABASE_ANON_KEY").filter { getLocalProperty(it).isBlank() }
+    doLast {
+        if (missing.isNotEmpty()) {
+            throw GradleException("Add ${missing.joinToString()} to local.properties, or sign-in and backup will fail.")
+        }
+    }
+}
+
+tasks.matching { it.name in listOf("embedAndSignAppleFrameworkForXcode", "assembleRelease", "bundleRelease") }
+    .configureEach { dependsOn(checkServerConfig) }
 
 fun getLocalProperty(key: String): String {
     val localProperties = Properties()

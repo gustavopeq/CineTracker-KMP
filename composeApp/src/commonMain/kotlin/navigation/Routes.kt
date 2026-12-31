@@ -12,6 +12,9 @@ data object BrowseRoute
 data object WatchlistRoute
 
 @Serializable
+data class ReorderRoute(val listId: Int)
+
+@Serializable
 data object SearchRoute
 
 @Serializable

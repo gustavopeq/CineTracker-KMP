@@ -16,10 +16,14 @@ import features.watchlist.ui.state.WatchlistSnackbarState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 class WatchlistViewModel(private val watchlistInteractor: WatchlistInteractor) : ViewModel() {
 
@@ -39,6 +43,8 @@ class WatchlistViewModel(private val watchlistInteractor: WatchlistInteractor) :
     private val _snackbarState: MutableState<WatchlistSnackbarState> = mutableStateOf(WatchlistSnackbarState())
     val snackbarState: MutableState<WatchlistSnackbarState> get() = _snackbarState
     private var lastItemAction: WatchlistItemAction? = null
+    private var lastEventId = 0
+    private val itemActionMutex = Mutex()
 
     private var _selectedTabIndex = MutableStateFlow(0)
     val selectedTabIndex: StateFlow<Int> get() = _selectedTabIndex
@@ -59,19 +65,21 @@ class WatchlistViewModel(private val watchlistInteractor: WatchlistInteractor) :
             }
             is WatchlistEvent.OnSnackbarDismiss -> snackbarDismiss()
             is WatchlistEvent.UndoItemAction -> undoItemRemoved()
-            is WatchlistEvent.DeleteList -> onDeleteList(event.listId)
+            is WatchlistEvent.Reorder -> reorderList(event.order)
         }
     }
 
     private fun collectAllLists() {
         viewModelScope.launch(Dispatchers.IO) {
             watchlistInteractor.getAllLists().collectLatest { lists ->
+                val selected = lists.find {
+                    it.listId == selectedList.value && it != WatchlistTabItem.AddNewTab
+                }
+                // The selected tab can move, or be gone: deleted here or on another phone.
+                if (selected != null) _selectedTabIndex.value = selected.tabIndex
                 _allLists.value = lists
-                if (lists.isNotEmpty() && _loadState.value == DataLoadStatus.Empty) {
-                    val firstTab = lists.firstOrNull()
-                    if (firstTab != null) {
-                        updateSelectedTab(firstTab)
-                    }
+                if (selected == null || _loadState.value == DataLoadStatus.Empty) {
+                    updateSelectedTab(lists.firstOrNull())
                 }
             }
         }
@@ -90,43 +98,65 @@ class WatchlistViewModel(private val watchlistInteractor: WatchlistInteractor) :
     }
 
     private fun removeListItem(contentId: Int, mediaType: MediaType) {
+        val listId = selectedList.value
         viewModelScope.launch(Dispatchers.IO) {
-            watchlistInteractor.removeContentFromDatabase(
-                contentId = contentId,
-                mediaType = mediaType,
-                listId = selectedList.value
-            )
-            triggerSnackbar(listId = selectedList.value, itemAction = WatchlistItemAction.ITEM_REMOVED)
+            itemActionMutex.withLock {
+                // Removals from one list share the visible snackbar, and its Undo restores them all.
+                val current = _snackbarState.value
+                val addToUndo = current.displaySnackbar.value &&
+                    current.itemAction == WatchlistItemAction.ITEM_REMOVED &&
+                    current.listId == listId
+                val removed = watchlistInteractor.removeContentFromDatabase(
+                    contentId = contentId,
+                    mediaType = mediaType,
+                    listId = listId,
+                    addToUndo = addToUndo
+                )
+                if (removed) {
+                    triggerSnackbar(
+                        listId = listId,
+                        itemAction = WatchlistItemAction.ITEM_REMOVED,
+                        itemCount = if (addToUndo) current.itemCount + 1 else 1
+                    )
+                }
+            }
         }
     }
 
     private fun updateItemListId(contentId: Int, mediaType: MediaType, listId: Int) {
+        val currentListId = selectedList.value
         viewModelScope.launch(Dispatchers.IO) {
-            watchlistInteractor.moveItemToList(
-                contentId = contentId,
-                mediaType = mediaType,
-                currentListId = selectedList.value,
-                newListId = listId
-            )
-            triggerSnackbar(listId = listId, itemAction = WatchlistItemAction.ITEM_MOVED)
+            itemActionMutex.withLock {
+                watchlistInteractor.moveItemToList(
+                    contentId = contentId,
+                    mediaType = mediaType,
+                    currentListId = currentListId,
+                    newListId = listId
+                )
+                triggerSnackbar(listId = listId, itemAction = WatchlistItemAction.ITEM_MOVED)
+            }
         }
     }
 
-    private fun triggerSnackbar(listId: Int, itemAction: WatchlistItemAction) {
+    private fun triggerSnackbar(listId: Int, itemAction: WatchlistItemAction, itemCount: Int = 1) {
         _snackbarState.value = WatchlistSnackbarState(
             listId = listId,
-            itemAction = itemAction
+            itemAction = itemAction,
+            itemCount = itemCount,
+            eventId = ++lastEventId
         ).apply { setSnackbarVisible() }
         lastItemAction = itemAction
     }
 
     private fun undoItemRemoved() {
         viewModelScope.launch(Dispatchers.IO) {
-            lastItemAction?.let { action ->
-                if (action == WatchlistItemAction.ITEM_REMOVED) {
-                    watchlistInteractor.undoItemRemoved()
-                } else {
-                    watchlistInteractor.undoMovedItem()
+            itemActionMutex.withLock {
+                lastItemAction?.let { action ->
+                    if (action == WatchlistItemAction.ITEM_REMOVED) {
+                        watchlistInteractor.undoItemRemoved()
+                    } else {
+                        watchlistInteractor.undoMovedItem()
+                    }
                 }
             }
         }
@@ -144,9 +174,15 @@ class WatchlistViewModel(private val watchlistInteractor: WatchlistInteractor) :
         }
     }
 
-    private fun onDeleteList(listId: Int) {
+    /** Shows [order] at once, so the dropped row does not jump back while it is saved. */
+    private fun reorderList(order: List<GenericContent>) {
+        val listId = selectedList.value
+        _listContent.value = order
         viewModelScope.launch(Dispatchers.IO) {
-            watchlistInteractor.deleteList(listId)
+            // Leaving the screen right after a drop must not lose it.
+            withContext(NonCancellable) {
+                itemActionMutex.withLock { watchlistInteractor.reorderList(listId, order) }
+            }
         }
     }
 }
