@@ -874,4 +874,61 @@ class AuthRepositoryImplTest {
     }
 
     // endregion
+
+    // region language saved to the cloud
+
+    @Test
+    fun `signUpWithEmail saves the device language when none was picked`() = runTest {
+        assertSignUpSavesLanguage(stored = null, deviceLocale = "fr-FR", expected = "fr-FR")
+    }
+
+    @Test
+    fun `signUpWithEmail saves the language of the same family for another region`() = runTest {
+        assertSignUpSavesLanguage(stored = null, deviceLocale = "pt-PT", expected = "pt-BR")
+    }
+
+    @Test
+    fun `signUpWithEmail saves English for a language the app does not ship`() = runTest {
+        assertSignUpSavesLanguage(stored = null, deviceLocale = "nl-NL", expected = "en-US")
+    }
+
+    @Test
+    fun `signUpWithEmail saves the picked language over the device language`() = runTest {
+        assertSignUpSavesLanguage(stored = "ja-JP", deviceLocale = "fr-FR", expected = "ja-JP")
+    }
+
+    @Test
+    fun `first sign-in without cloud preferences saves the device language`() = runTest {
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { settingsRepository.getUserAvatar() } returns null
+        every { settingsRepository.getAppLanguage() } returns null
+        every { settingsRepository.getAppRegion() } returns "DE"
+        every { PlatformUtils.getLocale() } returns "de-DE"
+        coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(emptyList())
+        coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
+
+        repository.fetchAndApplyPreferences()
+
+        coVerify { service.upsertUserPreferences("test-access", match { it.appLanguage == "de-DE" }) }
+    }
+
+    private suspend fun assertSignUpSavesLanguage(stored: String?, deviceLocale: String, expected: String) {
+        coEvery { service.signUpWithEmail(any(), any(), any()) } returns AuthResult.Success(testSession)
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { settingsRepository.getAppLanguage() } returns stored
+        every { settingsRepository.getAppRegion() } returns "US"
+        every { PlatformUtils.getLocale() } returns deviceLocale
+        every { PlatformUtils.getUserLanguage() } returns deviceLocale.substringBefore("-")
+        coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
+
+        repository.signUpWithEmail("test@test.com", "password", "Test User")
+
+        coVerify { service.upsertUserPreferences("test-access", match { it.appLanguage == expected }) }
+    }
+
+    // endregion
 }

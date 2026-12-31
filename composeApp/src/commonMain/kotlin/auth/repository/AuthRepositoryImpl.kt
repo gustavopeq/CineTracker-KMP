@@ -13,6 +13,7 @@ import auth.service.SyncService
 import co.touchlab.kermit.Logger
 import common.util.platform.PlatformUtils
 import database.repository.SettingsRepository
+import features.settings.domain.SettingsInteractor
 import features.settings.ui.model.DEFAULT_AVATAR_KEY
 import features.settings.ui.model.getRandomAvatar
 import io.sentry.kotlin.multiplatform.Sentry
@@ -61,7 +62,7 @@ class AuthRepositoryImpl(
                 sessionManager.start(result.data)
                 createPreferencesOnSignUp(
                     avatarKey = getRandomAvatar(),
-                    language = settingsRepository.getAppLanguage() ?: "en-US",
+                    language = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage()),
                     region = settingsRepository.getAppRegion() ?: "US"
                 )
                 emitLoggedIn(result.data)
@@ -138,11 +139,11 @@ class AuthRepositoryImpl(
                     }
                 } else {
                     val currentAvatar = settingsRepository.getUserAvatar() ?: getRandomAvatar()
-                    val currentLanguage = settingsRepository.getAppLanguage()
+                    val currentLanguage = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage())
                     val currentRegion = settingsRepository.getAppRegion()
                     createPreferencesOnSignUp(
                         avatarKey = currentAvatar,
-                        language = currentLanguage ?: "en-US",
+                        language = currentLanguage,
                         region = currentRegion ?: "US"
                     )
                 }

@@ -26,16 +26,7 @@ class SettingsInteractor(
     private val _settingsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val settingsChanged: SharedFlow<Unit> = _settingsChanged
 
-    fun getAppLanguage(): String {
-        val stored = settingsRepository.getAppLanguage()
-        if (stored != null) return stored
-
-        val locale = PlatformUtils.getLocale()
-        if (locale in supportedLanguageTags) return locale
-
-        val language = PlatformUtils.getUserLanguage()
-        return supportedLanguageTags.firstOrNull { it.substringBefore("-") == language } ?: DEFAULT_LANGUAGE_TAG
-    }
+    fun getAppLanguage(): String = resolveLanguage(settingsRepository.getAppLanguage())
 
     /** The language the app is showing, again each time it changes. */
     fun getAppLanguageFlow(): Flow<String> =
@@ -102,6 +93,17 @@ class SettingsInteractor(
     }
 
     companion object {
+        /** The [stored] pick, else the device language when the app ships it, else English. */
+        fun resolveLanguage(stored: String?): String {
+            if (stored != null) return stored
+
+            val locale = PlatformUtils.getLocale()
+            if (locale in supportedLanguageTags) return locale
+
+            val language = PlatformUtils.getUserLanguage()
+            return supportedLanguageTags.firstOrNull { it.substringBefore("-") == language } ?: DEFAULT_LANGUAGE_TAG
+        }
+
         private const val DEFAULT_LANGUAGE_TAG = "en-US"
 
         private val SUPPORTED_LANGUAGES = listOf(
