@@ -586,6 +586,8 @@ CineTracker-KMP/
 │   │   │   └── util/
 │   │   │       ├── EngagementMessagesTest.kt
 │   │   │       ├── LocaleResourcesTest.kt       # Every language has the same texts, placeholders and plural forms
+│   │   │       ├── platform/
+│   │   │       │   └── PlatformUtilsTest.kt     # Android country comes from the phone's locales
 │   │   │       └── TestFixtures.kt              # Shared test helpers (flows, entities, responses)
 │   │   ├── database/
 │   │   │   ├── backfill/

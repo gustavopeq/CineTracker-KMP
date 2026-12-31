@@ -5,6 +5,7 @@ import com.projects.cinetracker.BuildKonfig
 import common.util.platform.AppNotifications
 import common.util.platform.PlatformUtils
 import common.util.platform.initNotifications
+import common.util.platform.initPlatformUtils
 import core.di.KoinInitializer
 import database.repository.SettingsRepository
 import io.sentry.kotlin.multiplatform.Sentry
@@ -13,6 +14,7 @@ import org.koin.mp.KoinPlatform
 class CoreApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        initPlatformUtils(this@CoreApplication)
         KoinInitializer(this@CoreApplication).init()
         initSentry()
         initNotifications(this@CoreApplication)
