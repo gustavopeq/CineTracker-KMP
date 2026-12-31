@@ -287,6 +287,27 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `onAppForegrounded saves a language picked in system settings while the app was away`() = runTest {
+        val viewModel = createViewModel()
+        every { settingsInteractor.adoptSystemLanguage() } returns "it-IT"
+
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+
+        coVerify { authRepository.fetchAndApplyPreferences("it-IT") }
+    }
+
+    @Test
+    fun `onAppForegrounded does not fetch preferences when the language did not change`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { authRepository.fetchAndApplyPreferences(any()) }
+    }
+
+    @Test
     fun `init keeps the language picked in system settings when fetching preferences`() = runTest {
         authStateFlow.value = AuthState.LoggedIn("user-1", "Test")
         every { settingsInteractor.adoptSystemLanguage() } returns "de-DE"

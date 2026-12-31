@@ -41,7 +41,7 @@ class SettingsInteractor(
         settingsRepository.setAppLanguage(languageTag)
         if (previousLanguage != languageTag) {
             _settingsChanged.tryEmit(Unit)
-            PlatformUtils.applyAppLocale(languageTag)
+            applyLanguage(languageTag, settingsRepository)
             syncIfLoggedIn { authRepository.syncPreferenceToRemote(language = languageTag) }
         }
     }
@@ -52,15 +52,28 @@ class SettingsInteractor(
     }
 
     /**
-     * Takes over a language picked for the app in the iOS Settings app, which bypasses [setAppLanguage].
-     * Returns it when it replaced the stored one, so that it can be saved over the cloud's older one.
+     * Takes over what was picked for the app in the phone's settings (iOS, Android 13+), which bypasses
+     * [setAppLanguage]. Returns the new language when it changed, so that it can be saved to the account.
      */
     fun adoptSystemLanguage(): String? {
-        val picked = PlatformUtils.getAppLanguageOverride()?.let(::matchLanguage) ?: return null
+        val override = PlatformUtils.getAppLanguageOverride() ?: return followPhoneAgain()
+        settingsRepository.setHasOwnAppLanguage(true)
+        val picked = matchLanguage(override) ?: return null
         if (settingsRepository.getAppLanguage()?.let(::matchLanguage) == picked) return null
 
         settingsRepository.setAppLanguage(picked)
+        _settingsChanged.tryEmit(Unit)
         return picked
+    }
+
+    /** "System default" in Android's settings: the app had a language of its own and no longer does. */
+    private fun followPhoneAgain(): String? {
+        if (!settingsRepository.hasOwnAppLanguage()) return null
+
+        settingsRepository.setHasOwnAppLanguage(false)
+        settingsRepository.setAppLanguage(null)
+        _settingsChanged.tryEmit(Unit)
+        return getAppLanguage()
     }
 
     fun getAppRegion(): String = resolveRegion(settingsRepository.getAppRegion())
@@ -114,9 +127,15 @@ class SettingsInteractor(
             ?: PlatformUtils.getUserCountry().takeIf { it in supportedRegionCodes }
             ?: DEFAULT_REGION_CODE
 
+        /** Gives the app [language] on this device, noting whether the system now holds it (iOS, Android 13+). */
+        fun applyLanguage(language: String, settingsRepository: SettingsRepository) {
+            PlatformUtils.applyAppLocale(localeToApply(language))
+            settingsRepository.setHasOwnAppLanguage(PlatformUtils.getAppLanguageOverride() != null)
+        }
+
         /**
          * What to hand to [PlatformUtils.applyAppLocale] for [language]: the app's current override when it
-         * is a variant of it (es-MX for es-ES), so that a pick made in the iOS Settings app survives.
+         * is a variant of it (es-MX for es-ES), so that a pick made in the phone's settings survives.
          */
         fun localeToApply(language: String): String = PlatformUtils.getAppLanguageOverride()
             ?.takeIf { matchLanguage(it) == language }

@@ -1,6 +1,7 @@
 package common.util.platform
 
 import android.content.Context
+import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.LocaleListCompat
@@ -42,5 +43,12 @@ actual object PlatformUtils {
     actual fun applyAppLocale(languageTag: String) {
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag))
     }
-    actual fun getAppLanguageOverride(): String? = null
+
+    /** Null below Android 13, where the phone's settings have no per-app language to read. */
+    actual fun getAppLanguageOverride(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        val context = platformContext ?: return null
+
+        return LocaleManagerCompat.getApplicationLocales(context)[0]?.toLanguageTag()
+    }
 }

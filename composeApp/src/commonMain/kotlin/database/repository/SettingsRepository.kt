@@ -10,7 +10,13 @@ interface SettingsRepository {
     fun areEngagementRemindersEnabled(): Boolean
     fun setEngagementRemindersEnabled(enabled: Boolean)
     fun getAppLanguage(): String?
-    fun setAppLanguage(languageTag: String)
+
+    /** Null goes back to following the phone. */
+    fun setAppLanguage(languageTag: String?)
+
+    /** Whether the system was last seen holding a language for this app alone. */
+    fun hasOwnAppLanguage(): Boolean
+    fun setHasOwnAppLanguage(value: Boolean)
 
     /** The stored language tag, again each time the language picker or the cloud preferences change it. */
     val appLanguageChanges: Flow<String?>

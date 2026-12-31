@@ -11,7 +11,6 @@ import auth.service.SessionManager
 import auth.service.SupabaseAuthService
 import auth.service.SyncService
 import co.touchlab.kermit.Logger
-import common.util.platform.PlatformUtils
 import database.repository.SettingsRepository
 import features.settings.domain.SettingsInteractor
 import features.settings.ui.model.DEFAULT_AVATAR_KEY
@@ -133,7 +132,7 @@ class AuthRepositoryImpl(
                     if (pickedLanguage == null) {
                         prefs.appLanguage?.let { language ->
                             settingsRepository.setAppLanguage(language)
-                            PlatformUtils.applyAppLocale(SettingsInteractor.localeToApply(language))
+                            SettingsInteractor.applyLanguage(language, settingsRepository)
                         }
                     }
                     prefs.appRegion?.let { region ->

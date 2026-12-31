@@ -31,7 +31,7 @@ class MainViewModel(
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
     private val syncService: SyncService,
-    settingsInteractor: SettingsInteractor
+    private val settingsInteractor: SettingsInteractor
 ) : ViewModel() {
 
     private val _hasSeenOnboarding = MutableStateFlow<Boolean?>(null)
@@ -65,7 +65,13 @@ class MainViewModel(
         }
     }
 
-    fun onAppForegrounded() = syncService.retryPending()
+    /** Android 13+ applies a pick made in the phone's settings without restarting the app. */
+    fun onAppForegrounded() {
+        settingsInteractor.adoptSystemLanguage()?.let { pickedLanguage ->
+            viewModelScope.launch { authRepository.fetchAndApplyPreferences(pickedLanguage) }
+        }
+        syncService.retryPending()
+    }
 
     fun onRetryBackup() {
         viewModelScope.launch { syncService.sync() }

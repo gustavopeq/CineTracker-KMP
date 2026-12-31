@@ -31,9 +31,15 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
 
     override fun getAppLanguage(): String? = settings.getStringOrNull(KEY_APP_LANGUAGE)
 
-    override fun setAppLanguage(languageTag: String) {
-        settings.putString(KEY_APP_LANGUAGE, languageTag)
+    override fun setAppLanguage(languageTag: String?) {
+        putOrRemove(KEY_APP_LANGUAGE, languageTag)
         appLanguage.value = languageTag
+    }
+
+    override fun hasOwnAppLanguage(): Boolean = settings.getBoolean(KEY_HAS_OWN_APP_LANGUAGE, false)
+
+    override fun setHasOwnAppLanguage(value: Boolean) {
+        settings.putBoolean(KEY_HAS_OWN_APP_LANGUAGE, value)
     }
 
     override fun getSavedTitlesLanguage(): String? = settings.getStringOrNull(KEY_SAVED_TITLES_LANGUAGE)
@@ -98,6 +104,7 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         private const val KEY_DETAILS_OVERLAY_SEEN = "details_overlay_seen"
         private const val KEY_ENGAGEMENT_REMINDERS_ENABLED = "engagement_reminders_enabled"
         private const val KEY_APP_LANGUAGE = "app_language"
+        private const val KEY_HAS_OWN_APP_LANGUAGE = "has_own_app_language"
         private const val KEY_SAVED_TITLES_LANGUAGE = "saved_titles_language"
         private const val KEY_APP_REGION = "app_region"
         private const val KEY_USER_AVATAR = "user_avatar"

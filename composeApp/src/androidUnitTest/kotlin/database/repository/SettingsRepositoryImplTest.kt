@@ -142,6 +142,27 @@ class SettingsRepositoryImplTest {
     }
 
     @Test
+    fun `setAppLanguage with null removes the stored value`() {
+        repository.setAppLanguage(null)
+
+        verify { settings.remove("app_language") }
+    }
+
+    @Test
+    fun `hasOwnAppLanguage reads the stored flag`() {
+        every { settings.getBoolean("has_own_app_language", false) } returns true
+
+        assertTrue(repository.hasOwnAppLanguage())
+    }
+
+    @Test
+    fun `setHasOwnAppLanguage stores the flag`() {
+        repository.setHasOwnAppLanguage(true)
+
+        verify { settings.putBoolean("has_own_app_language", true) }
+    }
+
+    @Test
     fun `getAppRegion returns stored value when present`() {
         every { settings.getStringOrNull("app_region") } returns "BR"
 

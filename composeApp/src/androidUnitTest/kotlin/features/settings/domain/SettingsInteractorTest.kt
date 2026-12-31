@@ -45,6 +45,7 @@ class SettingsInteractorTest {
         mockkObject(PlatformUtils)
         every { PlatformUtils.applyAppLocale(any()) } just runs
         every { authRepository.authState } returns authStateFlow
+        every { settingsRepository.hasOwnAppLanguage() } returns false
         interactor = SettingsInteractor(settingsRepository, authRepository, testScope)
     }
 
@@ -588,6 +589,39 @@ class SettingsInteractorTest {
         assertNull(interactor.adoptSystemLanguage())
 
         verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
+    }
+
+    @Test
+    fun `adoptSystemLanguage notes that the system holds a language for the app`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "de-DE"
+        every { settingsRepository.getAppLanguage() } returns "de-DE"
+
+        interactor.adoptSystemLanguage()
+
+        verify { settingsRepository.setHasOwnAppLanguage(true) }
+    }
+
+    @Test
+    fun `adoptSystemLanguage follows the phone again after the app's own language is removed`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns null
+        every { PlatformUtils.getLocale() } returns "fr-FR"
+        every { settingsRepository.hasOwnAppLanguage() } returns true
+        every { settingsRepository.getAppLanguage() } returns null
+
+        assertEquals("fr-FR", interactor.adoptSystemLanguage())
+
+        verify { settingsRepository.setAppLanguage(null) }
+        verify { settingsRepository.setHasOwnAppLanguage(false) }
+    }
+
+    @Test
+    fun `applyLanguage notes whether the system now holds the language`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "it-IT"
+
+        SettingsInteractor.applyLanguage("it-IT", settingsRepository)
+
+        verify { PlatformUtils.applyAppLocale("it-IT") }
+        verify { settingsRepository.setHasOwnAppLanguage(true) }
     }
 
     @Test
