@@ -1,5 +1,6 @@
 package auth.service
 
+import auth.model.AuthTokens
 import auth.model.CloudContentDownload
 import auth.model.CloudListDownload
 import io.ktor.client.engine.mock.toByteArray
@@ -368,6 +369,28 @@ class SyncServiceImplTest {
 
         assertEquals(setOf(1), server.titles(ANA))
         assertEquals(1, server.refreshes)
+    }
+
+    @Test
+    fun `an upgraded install with an expired token backs up its lists on start`() = syncTest { server, phone ->
+        seed(server, ANA, 1)
+        // What the old app left behind: stored tokens and local titles, but no owner or backup fingerprint.
+        val old = server.session(ANA)
+        phone.tokens = AuthTokens(old.accessToken, old.refreshToken, ANA, "")
+        phone.add(1)
+        phone.add(2)
+        server.expireAccessTokens()
+
+        phone.sync.retryPending()
+        advanceUntilIdle()
+
+        assertEquals(1, server.refreshes)
+        assertEquals(setOf(1, 2), server.titles(ANA))
+        assertEquals(setOf(1, 2), phone.titles())
+        assertEquals(false, phone.hasChanges)
+        assertNotNull(phone.backupHash)
+        assertTrue(phone.tokens?.refreshToken != old.refreshToken)
+        assertNull(phone.sync.notice.value)
     }
 
     @Test

@@ -42,6 +42,7 @@ https://github.com/user-attachments/assets/08c017ed-bd7b-46e0-ac39-405c0b569c22
 ## 🔧 How to run
 * Create an account and generate a new API_KEY at [The Movie DB](https://developer.themoviedb.org/docs/getting-started)
 * Checkout the project and add the api_key in the local.properties: `API_KEY=${your_key}`
+* Sign-in and cloud backup also need `SUPABASE_URL` and `SUPABASE_ANON_KEY` there (Google sign-in: `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`). Release builds and Xcode builds stop without the Supabase two.
 
 
 

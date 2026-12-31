@@ -211,6 +211,19 @@ buildkonfig {
     }
 }
 
+// Without these the app installs and runs, but sign-in and cloud backup call localhost and fail.
+val checkServerConfig by tasks.registering {
+    val missing = listOf("SUPABASE_URL", "SUPABASE_ANON_KEY").filter { getLocalProperty(it).isBlank() }
+    doLast {
+        if (missing.isNotEmpty()) {
+            throw GradleException("Add ${missing.joinToString()} to local.properties, or sign-in and backup will fail.")
+        }
+    }
+}
+
+tasks.matching { it.name in listOf("embedAndSignAppleFrameworkForXcode", "assembleRelease", "bundleRelease") }
+    .configureEach { dependsOn(checkServerConfig) }
+
 fun getLocalProperty(key: String): String {
     val localProperties = Properties()
     val localPropertiesFile = rootProject.file("local.properties")
