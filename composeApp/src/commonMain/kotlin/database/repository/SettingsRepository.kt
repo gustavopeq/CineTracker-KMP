@@ -18,6 +18,10 @@ interface SettingsRepository {
     fun hasOwnAppLanguage(): Boolean
     fun setHasOwnAppLanguage(value: Boolean)
 
+    /** User id of the account that was signed in last: unsaved picks and [getSyncedLanguage] belong to it. */
+    fun getPreferencesOwner(): String?
+    fun setPreferencesOwner(userId: String)
+
     /** The language the account was last known to hold. */
     fun getSyncedLanguage(): String?
     fun setSyncedLanguage(languageTag: String?)

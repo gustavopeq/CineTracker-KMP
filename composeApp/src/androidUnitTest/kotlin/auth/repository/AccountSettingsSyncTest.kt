@@ -153,6 +153,51 @@ class AccountSettingsSyncTest {
         assertEquals("BR", cloud.getValue("ben").appRegion)
     }
 
+    @Test
+    fun `the same account keeps picks made while signed out, also after a restart`() = runTest {
+        signIn("ana")
+        repository.signOut()
+        interactor.setAppLanguage("it-IT")
+        interactor.setAppRegion("IT")
+        launchApp()
+
+        signIn("ana")
+
+        assertEquals("it-IT", settings.getAppLanguage())
+        assertEquals("IT", settings.getAppRegion())
+        assertEquals("it-IT", cloud.getValue("ana").appLanguage)
+        assertEquals("IT", cloud.getValue("ana").appRegion)
+    }
+
+    @Test
+    fun `picks made while signed out do not reach a different account`() = runTest {
+        signIn("ana")
+        repository.signOut()
+        interactor.setAppLanguage("it-IT")
+        interactor.setAppRegion("IT")
+
+        signIn("ben")
+        launchApp()
+
+        assertEquals("fr-FR", settings.getAppLanguage())
+        assertEquals("BR", settings.getAppRegion())
+        assertEquals("fr-FR", cloud.getValue("ben").appLanguage)
+        assertEquals("BR", cloud.getValue("ben").appRegion)
+        assertEquals("en-US", cloud.getValue("ana").appLanguage)
+    }
+
+    @Test
+    fun `a guest's picks give way to the settings of the account signed into`() = runTest {
+        systemLanguage = "it-IT"
+        launchApp()
+
+        signIn("ben")
+        launchApp()
+
+        assertEquals("fr-FR", settings.getAppLanguage())
+        assertEquals("fr-FR", cloud.getValue("ben").appLanguage)
+    }
+
     /** What happens at launch: see MainViewModel. */
     private suspend fun launchApp() {
         repository.restoreSession()

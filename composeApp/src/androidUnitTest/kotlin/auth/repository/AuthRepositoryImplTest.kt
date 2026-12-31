@@ -66,6 +66,7 @@ class AuthRepositoryImplTest {
         every { settingsRepository.getLocalDataOwner() } returns null
         every { settingsRepository.getAppLanguage() } returns null
         every { settingsRepository.getAppRegion() } returns null
+        every { settingsRepository.getPreferencesOwner() } returns null
         every { settingsRepository.getSyncedLanguage() } returns null
         every { settingsRepository.isLanguageUnsaved() } returns false
         every { settingsRepository.isRegionUnsaved() } returns false

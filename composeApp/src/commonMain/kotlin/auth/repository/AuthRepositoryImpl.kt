@@ -46,6 +46,7 @@ class AuthRepositoryImpl(
         if (tokens != null) {
             // Installs from before the owner was stored: the lists belong to the signed-in account.
             if (settingsRepository.getLocalDataOwner() == null) settingsRepository.setLocalDataOwner(tokens.userId)
+            claimPreferences(tokens.userId)
             _authState.value = AuthState.LoggedIn(
                 userId = tokens.userId,
                 displayName = tokens.displayName
@@ -59,7 +60,7 @@ class AuthRepositoryImpl(
         when (val result = service.signUpWithEmail(email, password, name)) {
             is AuthResult.Success -> {
                 sessionManager.start(result.data)
-                dropUnsavedPicks()
+                claimPreferences(result.data.user.id)
                 createPreferencesOnSignUp(
                     avatarKey = getRandomAvatar(),
                     language = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage()),
@@ -76,7 +77,7 @@ class AuthRepositoryImpl(
         when (val result = service.signInWithEmail(email, password)) {
             is AuthResult.Success -> {
                 sessionManager.start(result.data)
-                dropUnsavedPicks()
+                claimPreferences(result.data.user.id)
                 fetchAndApplyPreferences()
                 emitLoggedIn(result.data)
                 syncService.sync()
@@ -185,8 +186,14 @@ class AuthRepositoryImpl(
         }
     }
 
-    /** Signing in takes the account's settings, not picks left over from before. */
-    private fun dropUnsavedPicks() {
+    /**
+     * The same account coming back keeps the picks made while it was signed out. Any other account starts
+     * without them, so that its own settings are applied.
+     */
+    private fun claimPreferences(userId: String) {
+        if (settingsRepository.getPreferencesOwner() == userId) return
+
+        settingsRepository.setPreferencesOwner(userId)
         settingsRepository.setSyncedLanguage(null)
         settingsRepository.setLanguageUnsaved(false)
         settingsRepository.setRegionUnsaved(false)
@@ -244,7 +251,7 @@ class AuthRepositoryImpl(
         return when (sessionResult) {
             is AuthResult.Success -> {
                 sessionManager.start(sessionResult.data)
-                dropUnsavedPicks()
+                claimPreferences(sessionResult.data.user.id)
                 fetchAndApplyPreferences()
                 emitLoggedIn(sessionResult.data)
                 syncService.sync()

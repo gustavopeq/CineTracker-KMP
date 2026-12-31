@@ -42,6 +42,12 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         settings.putBoolean(KEY_HAS_OWN_APP_LANGUAGE, value)
     }
 
+    override fun getPreferencesOwner(): String? = settings.getStringOrNull(KEY_PREFERENCES_OWNER)
+
+    override fun setPreferencesOwner(userId: String) {
+        settings.putString(KEY_PREFERENCES_OWNER, userId)
+    }
+
     override fun getSyncedLanguage(): String? = settings.getStringOrNull(KEY_SYNCED_LANGUAGE)
 
     override fun setSyncedLanguage(languageTag: String?) = putOrRemove(KEY_SYNCED_LANGUAGE, languageTag)
@@ -121,6 +127,7 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         private const val KEY_ENGAGEMENT_REMINDERS_ENABLED = "engagement_reminders_enabled"
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_HAS_OWN_APP_LANGUAGE = "has_own_app_language"
+        private const val KEY_PREFERENCES_OWNER = "preferences_owner"
         private const val KEY_SYNCED_LANGUAGE = "synced_language"
         private const val KEY_LANGUAGE_UNSAVED = "language_unsaved"
         private const val KEY_REGION_UNSAVED = "region_unsaved"

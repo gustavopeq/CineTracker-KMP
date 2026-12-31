@@ -248,6 +248,13 @@ class SettingsRepositoryImplTest {
     }
 
     @Test
+    fun `setPreferencesOwner stores the user id`() {
+        repository.setPreferencesOwner("user-1")
+
+        verify { settings.putString("preferences_owner", "user-1") }
+    }
+
+    @Test
     fun `setSyncedLanguage stores the language and removes it when cleared`() {
         repository.setSyncedLanguage("it-IT")
         repository.setSyncedLanguage(null)
