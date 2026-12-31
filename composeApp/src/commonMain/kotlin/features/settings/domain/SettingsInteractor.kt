@@ -46,6 +46,11 @@ class SettingsInteractor(
         }
     }
 
+    /** Applies the stored pick again, for where only the app remembers it (Android 12 and older). */
+    fun reapplyAppLanguage() {
+        settingsRepository.getAppLanguage()?.let { PlatformUtils.applyAppLocale(it) }
+    }
+
     /**
      * Takes over a language picked for the app in the iOS Settings app, which bypasses [setAppLanguage].
      * Returns it when it replaced the stored one, so that it can be saved over the cloud's older one.

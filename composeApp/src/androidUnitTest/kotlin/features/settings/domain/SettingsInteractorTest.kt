@@ -529,6 +529,28 @@ class SettingsInteractorTest {
         assertEquals(listOf("en-US", "fr-FR"), languages)
     }
 
+    // region reapplyAppLanguage
+
+    @Test
+    fun `reapplyAppLanguage applies the stored language`() {
+        every { settingsRepository.getAppLanguage() } returns "de-DE"
+
+        interactor.reapplyAppLanguage()
+
+        verify { PlatformUtils.applyAppLocale("de-DE") }
+    }
+
+    @Test
+    fun `reapplyAppLanguage leaves the app following the device when nothing was picked`() {
+        every { settingsRepository.getAppLanguage() } returns null
+
+        interactor.reapplyAppLanguage()
+
+        verify(exactly = 0) { PlatformUtils.applyAppLocale(any()) }
+    }
+
+    // endregion
+
     // region adoptSystemLanguage
 
     @Test
