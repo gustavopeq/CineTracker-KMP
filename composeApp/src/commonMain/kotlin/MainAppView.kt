@@ -47,28 +47,30 @@ fun MainAppView() {
         LifecycleEventEffect(Lifecycle.Event.ON_START) { mainViewModel.onAppForegrounded() }
         val hasSeenOnboarding by mainViewModel.hasSeenOnboarding.collectAsState()
 
-        when (hasSeenOnboarding) {
-            null -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(PrimaryBlackColor)
-                )
-            }
-            false -> {
-                OnboardingView(
-                    onOnboardingComplete = { mainViewModel.updateOnboardingUiState() }
-                )
-            }
-            true -> {
-                val shouldShowAnnouncement by mainViewModel.shouldShowAnnouncement.collectAsState()
-                if (shouldShowAnnouncement) {
-                    AccountAnnouncementView(
-                        onCreateAccount = { mainViewModel.onAnnouncementCreateAccount() },
-                        onDismiss = { mainViewModel.onAnnouncementDismiss() }
+        // Screens without their own background, like sign-in, would show the iOS window: white in light mode.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PrimaryBlackColor),
+            propagateMinConstraints = true
+        ) {
+            when (hasSeenOnboarding) {
+                null -> {}
+                false -> {
+                    OnboardingView(
+                        onOnboardingComplete = { mainViewModel.updateOnboardingUiState() }
                     )
-                } else {
-                    MainAppContent(mainViewModel)
+                }
+                true -> {
+                    val shouldShowAnnouncement by mainViewModel.shouldShowAnnouncement.collectAsState()
+                    if (shouldShowAnnouncement) {
+                        AccountAnnouncementView(
+                            onCreateAccount = { mainViewModel.onAnnouncementCreateAccount() },
+                            onDismiss = { mainViewModel.onAnnouncementDismiss() }
+                        )
+                    } else {
+                        MainAppContent(mainViewModel)
+                    }
                 }
             }
         }
