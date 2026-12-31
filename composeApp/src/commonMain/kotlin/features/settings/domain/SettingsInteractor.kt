@@ -42,6 +42,7 @@ class SettingsInteractor(
         if (previousLanguage != languageTag) {
             _settingsChanged.tryEmit(Unit)
             applyLanguage(languageTag, settingsRepository)
+            settingsRepository.setLanguageUnsaved(true)
             syncIfLoggedIn { authRepository.syncPreferenceToRemote(language = languageTag) }
         }
     }
@@ -53,27 +54,31 @@ class SettingsInteractor(
 
     /**
      * Takes over what was picked for the app in the phone's settings (iOS, Android 13+), which bypasses
-     * [setAppLanguage]. Returns the new language when it changed, so that it can be saved to the account.
+     * [setAppLanguage]. Returns true when that changed the language, which is then still to be saved.
      */
-    fun adoptSystemLanguage(): String? {
+    fun adoptSystemLanguage(): Boolean {
         val override = PlatformUtils.getAppLanguageOverride() ?: return followPhoneAgain()
         settingsRepository.setHasOwnAppLanguage(true)
-        val picked = matchLanguage(override) ?: return null
-        if (settingsRepository.getAppLanguage()?.let(::matchLanguage) == picked) return null
+        val picked = matchLanguage(override) ?: return false
+        if (settingsRepository.getAppLanguage()?.let(::matchLanguage) == picked) return false
 
-        settingsRepository.setAppLanguage(picked)
-        _settingsChanged.tryEmit(Unit)
-        return picked
+        takeSystemPick(picked)
+        return true
     }
 
     /** "System default" in Android's settings: the app had a language of its own and no longer does. */
-    private fun followPhoneAgain(): String? {
-        if (!settingsRepository.hasOwnAppLanguage()) return null
+    private fun followPhoneAgain(): Boolean {
+        if (!settingsRepository.hasOwnAppLanguage()) return false
 
         settingsRepository.setHasOwnAppLanguage(false)
-        settingsRepository.setAppLanguage(null)
+        takeSystemPick(null)
+        return true
+    }
+
+    private fun takeSystemPick(languageTag: String?) {
+        settingsRepository.setAppLanguage(languageTag)
+        settingsRepository.setLanguageUnsaved(true)
         _settingsChanged.tryEmit(Unit)
-        return getAppLanguage()
     }
 
     fun getAppRegion(): String = resolveRegion(settingsRepository.getAppRegion())
@@ -83,6 +88,7 @@ class SettingsInteractor(
         settingsRepository.setAppRegion(regionCode)
         if (previousRegion != regionCode) {
             _settingsChanged.tryEmit(Unit)
+            settingsRepository.setRegionUnsaved(true)
             syncIfLoggedIn { authRepository.syncPreferenceToRemote(region = regionCode) }
         }
     }

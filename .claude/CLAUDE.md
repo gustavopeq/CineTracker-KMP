@@ -574,6 +574,7 @@ CineTracker-KMP/
 │   │   │   ├── platform/
 │   │   │   │   └── RecoveryHandlerTest.kt
 │   │   │   ├── repository/
+│   │   │   │   ├── AccountSettingsSyncTest.kt
 │   │   │   │   └── AuthRepositoryImplTest.kt
 │   │   │   └── service/
 │   │   │       └── SyncServiceImplTest.kt

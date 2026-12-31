@@ -18,6 +18,16 @@ interface SettingsRepository {
     fun hasOwnAppLanguage(): Boolean
     fun setHasOwnAppLanguage(value: Boolean)
 
+    /** The language the account was last known to hold. */
+    fun getSyncedLanguage(): String?
+    fun setSyncedLanguage(languageTag: String?)
+
+    /** Whether this device holds a language or region pick that is newer than the account's. */
+    fun isLanguageUnsaved(): Boolean
+    fun setLanguageUnsaved(value: Boolean)
+    fun isRegionUnsaved(): Boolean
+    fun setRegionUnsaved(value: Boolean)
+
     /** The stored language tag, again each time the language picker or the cloud preferences change it. */
     val appLanguageChanges: Flow<String?>
 

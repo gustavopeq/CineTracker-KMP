@@ -16,7 +16,6 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -152,6 +151,7 @@ class SettingsInteractorTest {
         interactor.setAppLanguage("es-ES")
 
         verify { settingsRepository.setAppLanguage("es-ES") }
+        verify { settingsRepository.setLanguageUnsaved(true) }
     }
 
     @Test
@@ -251,6 +251,7 @@ class SettingsInteractorTest {
         interactor.setAppRegion("BR")
 
         verify { settingsRepository.setAppRegion("BR") }
+        verify { settingsRepository.setRegionUnsaved(true) }
     }
 
     @Test
@@ -559,9 +560,10 @@ class SettingsInteractorTest {
         every { PlatformUtils.getAppLanguageOverride() } returns "de-DE"
         every { settingsRepository.getAppLanguage() } returns "fr-FR"
 
-        assertEquals("de-DE", interactor.adoptSystemLanguage())
+        assertTrue(interactor.adoptSystemLanguage())
 
         verify { settingsRepository.setAppLanguage("de-DE") }
+        verify { settingsRepository.setLanguageUnsaved(true) }
     }
 
     @Test
@@ -569,7 +571,9 @@ class SettingsInteractorTest {
         every { PlatformUtils.getAppLanguageOverride() } returns "zh-Hans-US"
         every { settingsRepository.getAppLanguage() } returns null
 
-        assertEquals("zh-CN", interactor.adoptSystemLanguage())
+        assertTrue(interactor.adoptSystemLanguage())
+
+        verify { settingsRepository.setAppLanguage("zh-CN") }
     }
 
     @Test
@@ -577,7 +581,7 @@ class SettingsInteractorTest {
         every { PlatformUtils.getAppLanguageOverride() } returns "es-MX"
         every { settingsRepository.getAppLanguage() } returns "es-ES"
 
-        assertNull(interactor.adoptSystemLanguage())
+        assertFalse(interactor.adoptSystemLanguage())
 
         verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
     }
@@ -586,7 +590,7 @@ class SettingsInteractorTest {
     fun `adoptSystemLanguage does nothing while the app follows the device`() {
         every { PlatformUtils.getAppLanguageOverride() } returns null
 
-        assertNull(interactor.adoptSystemLanguage())
+        assertFalse(interactor.adoptSystemLanguage())
 
         verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
     }
@@ -608,9 +612,10 @@ class SettingsInteractorTest {
         every { settingsRepository.hasOwnAppLanguage() } returns true
         every { settingsRepository.getAppLanguage() } returns null
 
-        assertEquals("fr-FR", interactor.adoptSystemLanguage())
+        assertTrue(interactor.adoptSystemLanguage())
 
         verify { settingsRepository.setAppLanguage(null) }
+        verify { settingsRepository.setLanguageUnsaved(true) }
         verify { settingsRepository.setHasOwnAppLanguage(false) }
     }
 

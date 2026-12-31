@@ -42,6 +42,22 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         settings.putBoolean(KEY_HAS_OWN_APP_LANGUAGE, value)
     }
 
+    override fun getSyncedLanguage(): String? = settings.getStringOrNull(KEY_SYNCED_LANGUAGE)
+
+    override fun setSyncedLanguage(languageTag: String?) = putOrRemove(KEY_SYNCED_LANGUAGE, languageTag)
+
+    override fun isLanguageUnsaved(): Boolean = settings.getBoolean(KEY_LANGUAGE_UNSAVED, false)
+
+    override fun setLanguageUnsaved(value: Boolean) {
+        settings.putBoolean(KEY_LANGUAGE_UNSAVED, value)
+    }
+
+    override fun isRegionUnsaved(): Boolean = settings.getBoolean(KEY_REGION_UNSAVED, false)
+
+    override fun setRegionUnsaved(value: Boolean) {
+        settings.putBoolean(KEY_REGION_UNSAVED, value)
+    }
+
     override fun getSavedTitlesLanguage(): String? = settings.getStringOrNull(KEY_SAVED_TITLES_LANGUAGE)
 
     override fun setSavedTitlesLanguage(languageTag: String) {
@@ -105,6 +121,9 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         private const val KEY_ENGAGEMENT_REMINDERS_ENABLED = "engagement_reminders_enabled"
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_HAS_OWN_APP_LANGUAGE = "has_own_app_language"
+        private const val KEY_SYNCED_LANGUAGE = "synced_language"
+        private const val KEY_LANGUAGE_UNSAVED = "language_unsaved"
+        private const val KEY_REGION_UNSAVED = "region_unsaved"
         private const val KEY_SAVED_TITLES_LANGUAGE = "saved_titles_language"
         private const val KEY_APP_REGION = "app_region"
         private const val KEY_USER_AVATAR = "user_avatar"

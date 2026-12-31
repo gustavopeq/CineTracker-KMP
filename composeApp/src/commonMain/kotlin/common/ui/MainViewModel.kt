@@ -53,9 +53,9 @@ class MainViewModel(
         _hasSeenOnboarding.value = settingsRepository.hasCompletedOnboarding()
         _shouldShowNotificationDialog.value = !settingsRepository.areEngagementRemindersEnabled()
         authRepository.restoreSession()
-        val pickedLanguage = settingsInteractor.adoptSystemLanguage()
+        settingsInteractor.adoptSystemLanguage()
         if (authRepository.authState.value is AuthState.LoggedIn) {
-            viewModelScope.launch { authRepository.fetchAndApplyPreferences(pickedLanguage) }
+            viewModelScope.launch { authRepository.fetchAndApplyPreferences() }
         }
         if (settingsRepository.hasCompletedOnboarding() &&
             !settingsRepository.hasSeenAccountAnnouncement() &&
@@ -67,8 +67,8 @@ class MainViewModel(
 
     /** Android 13+ applies a pick made in the phone's settings without restarting the app. */
     fun onAppForegrounded() {
-        settingsInteractor.adoptSystemLanguage()?.let { pickedLanguage ->
-            viewModelScope.launch { authRepository.fetchAndApplyPreferences(pickedLanguage) }
+        if (settingsInteractor.adoptSystemLanguage()) {
+            viewModelScope.launch { authRepository.fetchAndApplyPreferences() }
         }
         syncService.retryPending()
     }

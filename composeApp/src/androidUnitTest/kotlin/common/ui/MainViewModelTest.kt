@@ -14,6 +14,7 @@ import features.watchlist.ui.model.WatchlistSortOption
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -51,7 +52,7 @@ class MainViewModelTest {
     private val authRepository: AuthRepository = mockk(relaxUnitFun = true)
     private val syncService: SyncService = mockk(relaxed = true)
     private val settingsInteractor: SettingsInteractor = mockk {
-        every { adoptSystemLanguage() } returns null
+        every { adoptSystemLanguage() } returns false
     }
     private val authStateFlow = MutableStateFlow<AuthState>(AuthState.LoggedOut)
     private val testDispatcher = StandardTestDispatcher()
@@ -289,12 +290,12 @@ class MainViewModelTest {
     @Test
     fun `onAppForegrounded saves a language picked in system settings while the app was away`() = runTest {
         val viewModel = createViewModel()
-        every { settingsInteractor.adoptSystemLanguage() } returns "it-IT"
+        every { settingsInteractor.adoptSystemLanguage() } returns true
 
         viewModel.onAppForegrounded()
         advanceUntilIdle()
 
-        coVerify { authRepository.fetchAndApplyPreferences("it-IT") }
+        coVerify { authRepository.fetchAndApplyPreferences() }
     }
 
     @Test
@@ -304,18 +305,20 @@ class MainViewModelTest {
         viewModel.onAppForegrounded()
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { authRepository.fetchAndApplyPreferences(any()) }
+        coVerify(exactly = 0) { authRepository.fetchAndApplyPreferences() }
     }
 
     @Test
-    fun `init keeps the language picked in system settings when fetching preferences`() = runTest {
+    fun `init takes over a system settings pick before fetching preferences`() = runTest {
         authStateFlow.value = AuthState.LoggedIn("user-1", "Test")
-        every { settingsInteractor.adoptSystemLanguage() } returns "de-DE"
 
         createViewModel()
         advanceUntilIdle()
 
-        coVerify { authRepository.fetchAndApplyPreferences("de-DE") }
+        coVerifyOrder {
+            settingsInteractor.adoptSystemLanguage()
+            authRepository.fetchAndApplyPreferences()
+        }
     }
 
     @Test

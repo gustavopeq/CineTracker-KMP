@@ -248,6 +248,29 @@ class SettingsRepositoryImplTest {
     }
 
     @Test
+    fun `setSyncedLanguage stores the language and removes it when cleared`() {
+        repository.setSyncedLanguage("it-IT")
+        repository.setSyncedLanguage(null)
+
+        verify { settings.putString("synced_language", "it-IT") }
+        verify { settings.remove("synced_language") }
+    }
+
+    @Test
+    fun `unsaved picks are flagged and read back`() {
+        every { settings.getBoolean("language_unsaved", false) } returns true
+        every { settings.getBoolean("region_unsaved", false) } returns false
+
+        repository.setLanguageUnsaved(true)
+        repository.setRegionUnsaved(false)
+
+        verify { settings.putBoolean("language_unsaved", true) }
+        verify { settings.putBoolean("region_unsaved", false) }
+        assertTrue(repository.isLanguageUnsaved())
+        assertFalse(repository.isRegionUnsaved())
+    }
+
+    @Test
     fun `setSavedTitlesLanguage stores the language`() {
         repository.setSavedTitlesLanguage("it-IT")
 

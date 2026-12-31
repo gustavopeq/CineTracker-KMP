@@ -59,6 +59,7 @@ class AuthRepositoryImpl(
         when (val result = service.signUpWithEmail(email, password, name)) {
             is AuthResult.Success -> {
                 sessionManager.start(result.data)
+                dropUnsavedPicks()
                 createPreferencesOnSignUp(
                     avatarKey = getRandomAvatar(),
                     language = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage()),
@@ -75,6 +76,7 @@ class AuthRepositoryImpl(
         when (val result = service.signInWithEmail(email, password)) {
             is AuthResult.Success -> {
                 sessionManager.start(result.data)
+                dropUnsavedPicks()
                 fetchAndApplyPreferences()
                 emitLoggedIn(result.data)
                 syncService.sync()
@@ -122,23 +124,15 @@ class AuthRepositoryImpl(
     override suspend fun updatePassword(accessToken: String, newPassword: String): AuthResult<Unit> =
         service.updatePassword(accessToken, newPassword)
 
-    override suspend fun fetchAndApplyPreferences(pickedLanguage: String?) {
+    override suspend fun fetchAndApplyPreferences() {
         val userId = tokenStorage.getUserId() ?: return
         when (val result = sessionManager.authorized(userId) { service.fetchUserPreferences(it, userId) }) {
             is AuthResult.Success -> {
                 val prefs = result.data.firstOrNull()
                 if (prefs != null) {
                     settingsRepository.setUserAvatar(prefs.avatarKey)
-                    if (pickedLanguage == null) {
-                        prefs.appLanguage?.let { language ->
-                            settingsRepository.setAppLanguage(language)
-                            SettingsInteractor.applyLanguage(language, settingsRepository)
-                        }
-                    }
-                    prefs.appRegion?.let { region ->
-                        settingsRepository.setAppRegion(region)
-                    }
-                    pickedLanguage?.let { syncPreferenceToRemote(language = it) }
+                    applyAccountPreferences(prefs)
+                    saveUnsavedPicks()
                 } else {
                     val currentAvatar = settingsRepository.getUserAvatar() ?: getRandomAvatar()
                     val currentLanguage = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage())
@@ -165,7 +159,10 @@ class AuthRepositoryImpl(
             appRegion = region ?: settingsRepository.getAppRegion()
         )
         when (val result = sessionManager.authorized(userId) { service.upsertUserPreferences(it, dto) }) {
-            is AuthResult.Success -> log.d { "Preferences synced to remote" }
+            is AuthResult.Success -> {
+                markSaved(dto)
+                log.d { "Preferences synced to remote" }
+            }
             is AuthResult.Error -> log.e { "Failed to sync preferences: HTTP ${result.statusCode ?: "none"}" }
         }
     }
@@ -180,9 +177,55 @@ class AuthRepositoryImpl(
             appRegion = region
         )
         when (val result = sessionManager.authorized(userId) { service.upsertUserPreferences(it, dto) }) {
-            is AuthResult.Success -> log.d { "Preferences created on sign-up" }
+            is AuthResult.Success -> {
+                markSaved(dto)
+                log.d { "Preferences created on sign-up" }
+            }
             is AuthResult.Error -> log.e { "Failed to create preferences: HTTP ${result.statusCode ?: "none"}" }
         }
+    }
+
+    /** Signing in takes the account's settings, not picks left over from before. */
+    private fun dropUnsavedPicks() {
+        settingsRepository.setSyncedLanguage(null)
+        settingsRepository.setLanguageUnsaved(false)
+        settingsRepository.setRegionUnsaved(false)
+    }
+
+    private fun applyAccountPreferences(prefs: UserPreferencesDto) {
+        prefs.appLanguage?.let { language ->
+            // An account language that has not changed does not override "System default".
+            val followsPhone = settingsRepository.getAppLanguage() == null &&
+                language == settingsRepository.getSyncedLanguage()
+            if (!followsPhone && !settingsRepository.isLanguageUnsaved()) {
+                settingsRepository.setSyncedLanguage(language)
+                settingsRepository.setAppLanguage(language)
+                SettingsInteractor.applyLanguage(language, settingsRepository)
+            }
+        }
+        prefs.appRegion?.let { region ->
+            if (!settingsRepository.isRegionUnsaved()) settingsRepository.setAppRegion(region)
+        }
+    }
+
+    /** Retries picks that did not reach the account, such as ones made offline or in the phone's settings. */
+    private suspend fun saveUnsavedPicks() {
+        val languageUnsaved = settingsRepository.isLanguageUnsaved()
+        if (!languageUnsaved && !settingsRepository.isRegionUnsaved()) return
+
+        val language = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage())
+        syncPreferenceToRemote(language = language.takeIf { languageUnsaved })
+    }
+
+    /** Notes what the account now holds. A pick made while it was being saved stays unsaved. */
+    private fun markSaved(dto: UserPreferencesDto) {
+        dto.appLanguage?.let { language ->
+            settingsRepository.setSyncedLanguage(language)
+            if (language == SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage())) {
+                settingsRepository.setLanguageUnsaved(false)
+            }
+        }
+        if (dto.appRegion == settingsRepository.getAppRegion()) settingsRepository.setRegionUnsaved(false)
     }
 
     private suspend fun handlePlatformSignIn(signInResult: SignInResult): AuthResult<Unit> {
@@ -201,6 +244,7 @@ class AuthRepositoryImpl(
         return when (sessionResult) {
             is AuthResult.Success -> {
                 sessionManager.start(sessionResult.data)
+                dropUnsavedPicks()
                 fetchAndApplyPreferences()
                 emitLoggedIn(sessionResult.data)
                 syncService.sync()

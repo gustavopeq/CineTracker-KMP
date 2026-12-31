@@ -16,8 +16,8 @@ interface AuthRepository {
     suspend fun updatePassword(accessToken: String, newPassword: String): AuthResult<Unit>
     fun restoreSession()
 
-    /** [pickedLanguage] is a newer choice made on this device: it is kept and saved over the cloud one. */
-    suspend fun fetchAndApplyPreferences(pickedLanguage: String? = null)
+    /** Takes the account's settings, except over newer picks made on this device, which are saved to it. */
+    suspend fun fetchAndApplyPreferences()
     suspend fun syncPreferenceToRemote(avatarKey: String? = null, language: String? = null, region: String? = null)
     suspend fun createPreferencesOnSignUp(avatarKey: String, language: String, region: String)
 }

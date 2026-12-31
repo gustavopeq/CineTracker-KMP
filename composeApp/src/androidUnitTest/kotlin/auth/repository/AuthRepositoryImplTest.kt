@@ -64,6 +64,11 @@ class AuthRepositoryImplTest {
         every { tokenStorage.getAuthTokens() } returns null
         every { tokenStorage.getUserId() } answers { tokenStorage.getAuthTokens()?.userId }
         every { settingsRepository.getLocalDataOwner() } returns null
+        every { settingsRepository.getAppLanguage() } returns null
+        every { settingsRepository.getAppRegion() } returns null
+        every { settingsRepository.getSyncedLanguage() } returns null
+        every { settingsRepository.isLanguageUnsaved() } returns false
+        every { settingsRepository.isRegionUnsaved() } returns false
         repository =
             AuthRepositoryImpl(
                 service,
@@ -412,12 +417,14 @@ class AuthRepositoryImplTest {
         every { tokenStorage.getAuthTokens() } returns
             AuthTokens("test-access", "test-refresh", "user-123", "Test User")
         every { settingsRepository.getUserAvatar() } returns "girl_avatar_3"
+        every { settingsRepository.getAppLanguage() } returns "de-DE"
         every { settingsRepository.getAppRegion() } returns "ES"
+        every { settingsRepository.isLanguageUnsaved() } returns true
         val cloud = UserPreferencesDto("user-123", "girl_avatar_3", "fr-FR", "ES")
         coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(listOf(cloud))
         coEvery { service.upsertUserPreferences("test-access", any()) } returns AuthResult.Success(Unit)
 
-        repository.fetchAndApplyPreferences("de-DE")
+        repository.fetchAndApplyPreferences()
 
         verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
         verify(exactly = 0) { PlatformUtils.applyAppLocale(any()) }
