@@ -198,6 +198,18 @@ class AccountSettingsSyncTest {
         assertEquals("fr-FR", cloud.getValue("ben").appLanguage)
     }
 
+    @Test
+    fun `the first launch after an update keeps a pick made in the phone's settings`() = runTest {
+        tokens = AuthTokens("access", "refresh", "ana", "Ana")
+        settings.setAppLanguage("en-US")
+        systemLanguage = "de-DE"
+
+        launchApp()
+
+        assertEquals("de-DE", settings.getAppLanguage())
+        assertEquals("de-DE", cloud.getValue("ana").appLanguage)
+    }
+
     /** What happens at launch: see MainViewModel. */
     private suspend fun launchApp() {
         repository.restoreSession()

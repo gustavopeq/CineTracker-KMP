@@ -316,6 +316,7 @@ class MainViewModelTest {
         advanceUntilIdle()
 
         coVerifyOrder {
+            authRepository.restoreSession()
             settingsInteractor.adoptSystemLanguage()
             authRepository.fetchAndApplyPreferences()
         }
