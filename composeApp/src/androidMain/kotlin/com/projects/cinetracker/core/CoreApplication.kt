@@ -1,7 +1,11 @@
 package com.projects.cinetracker.core
 
 import android.app.Application
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.appcompat.app.AppLocalesMetadataHolderService
+import androidx.core.app.LocaleManagerCompat
 import com.projects.cinetracker.BuildKonfig
 import common.util.platform.AppNotifications
 import common.util.platform.PlatformUtils
@@ -28,7 +32,21 @@ class CoreApplication : Application() {
     private fun restoreAppLanguage() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             KoinPlatform.getKoin().get<SettingsInteractor>().reapplyAppLanguage()
+        } else if (!LocaleManagerCompat.getApplicationLocales(this).isEmpty) {
+            skipAppCompatLanguageCopy()
         }
+    }
+
+    /**
+     * AppCompat copies the language it stored on Android 12 into Android 13+ once. It checks for an existing
+     * pick before any activity can answer, so it would clear one. This marks its copy as already done.
+     */
+    private fun skipAppCompatLanguageCopy() {
+        packageManager.setComponentEnabledSetting(
+            ComponentName(this, AppLocalesMetadataHolderService::class.java),
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP
+        )
     }
 
     private fun rescheduleEngagementRemindersIfEnabled() {
