@@ -963,5 +963,52 @@ class AuthRepositoryImplTest {
         coVerify { service.upsertUserPreferences("test-access", match { it.appLanguage == expected }) }
     }
 
+    @Test
+    fun `signUpWithEmail saves the device region when none was picked`() = runTest {
+        assertSignUpSavesRegion(stored = null, deviceCountry = "GB", expected = "GB")
+    }
+
+    @Test
+    fun `signUpWithEmail saves US for a region the app does not offer`() = runTest {
+        assertSignUpSavesRegion(stored = null, deviceCountry = "ZZ", expected = "US")
+    }
+
+    @Test
+    fun `signUpWithEmail saves the picked region over the device region`() = runTest {
+        assertSignUpSavesRegion(stored = "JP", deviceCountry = "GB", expected = "JP")
+    }
+
+    @Test
+    fun `first sign-in without cloud preferences saves the device region`() = runTest {
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { settingsRepository.getUserAvatar() } returns null
+        every { settingsRepository.getAppLanguage() } returns "de-DE"
+        every { settingsRepository.getAppRegion() } returns null
+        every { PlatformUtils.getUserCountry() } returns "AT"
+        coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(emptyList())
+        coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
+
+        repository.fetchAndApplyPreferences()
+
+        coVerify { service.upsertUserPreferences("test-access", match { it.appRegion == "AT" }) }
+    }
+
+    private suspend fun assertSignUpSavesRegion(stored: String?, deviceCountry: String, expected: String) {
+        coEvery { service.signUpWithEmail(any(), any(), any()) } returns AuthResult.Success(testSession)
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { settingsRepository.getAppLanguage() } returns "en-US"
+        every { settingsRepository.getAppRegion() } returns stored
+        every { PlatformUtils.getUserCountry() } returns deviceCountry
+        coEvery { service.upsertUserPreferences(any(), any()) } returns AuthResult.Success(Unit)
+
+        repository.signUpWithEmail("test@test.com", "password", "Test User")
+
+        coVerify { service.upsertUserPreferences("test-access", match { it.appRegion == expected }) }
+    }
+
     // endregion
 }

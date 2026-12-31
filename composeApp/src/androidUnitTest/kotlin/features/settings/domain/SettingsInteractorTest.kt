@@ -224,6 +224,20 @@ class SettingsInteractorTest {
         assertEquals("US", result)
     }
 
+    @Test
+    fun `resolveRegion keeps the stored pick over the device country`() {
+        every { PlatformUtils.getUserCountry() } returns "GB"
+
+        assertEquals("JP", SettingsInteractor.resolveRegion("JP"))
+    }
+
+    @Test
+    fun `resolveRegion falls back to US when the device has no country`() {
+        every { PlatformUtils.getUserCountry() } returns ""
+
+        assertEquals("US", SettingsInteractor.resolveRegion(null))
+    }
+
     // endregion
 
     // region setAppRegion

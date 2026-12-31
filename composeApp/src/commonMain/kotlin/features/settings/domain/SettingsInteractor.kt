@@ -58,13 +58,7 @@ class SettingsInteractor(
         return picked
     }
 
-    fun getAppRegion(): String {
-        val stored = settingsRepository.getAppRegion()
-        if (stored != null) return stored
-
-        val country = PlatformUtils.getUserCountry()
-        return if (country in supportedRegionCodes) country else "US"
-    }
+    fun getAppRegion(): String = resolveRegion(settingsRepository.getAppRegion())
 
     fun setAppRegion(regionCode: String) {
         val previousRegion = getAppRegion()
@@ -110,6 +104,11 @@ class SettingsInteractor(
             ?: matchLanguage(PlatformUtils.getLocale())
             ?: DEFAULT_LANGUAGE_TAG
 
+        /** The [stored] pick, else the device country when the app offers it, else the US. */
+        fun resolveRegion(stored: String?): String = stored
+            ?: PlatformUtils.getUserCountry().takeIf { it in supportedRegionCodes }
+            ?: DEFAULT_REGION_CODE
+
         /**
          * What to hand to [PlatformUtils.applyAppLocale] for [language]: the app's current override when it
          * is a variant of it (es-MX for es-ES), so that a pick made in the iOS Settings app survives.
@@ -123,6 +122,7 @@ class SettingsInteractor(
             ?: supportedLanguageTags.firstOrNull { it.substringBefore("-") == tag.substringBefore("-") }
 
         private const val DEFAULT_LANGUAGE_TAG = "en-US"
+        private const val DEFAULT_REGION_CODE = "US"
 
         private val SUPPORTED_LANGUAGES = listOf(
             LanguageItem(DEFAULT_LANGUAGE_TAG, "English"),

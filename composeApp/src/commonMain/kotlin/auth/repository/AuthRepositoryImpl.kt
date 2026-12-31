@@ -63,7 +63,7 @@ class AuthRepositoryImpl(
                 createPreferencesOnSignUp(
                     avatarKey = getRandomAvatar(),
                     language = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage()),
-                    region = settingsRepository.getAppRegion() ?: "US"
+                    region = SettingsInteractor.resolveRegion(settingsRepository.getAppRegion())
                 )
                 emitLoggedIn(result.data)
                 syncService.sync()
@@ -143,11 +143,11 @@ class AuthRepositoryImpl(
                 } else {
                     val currentAvatar = settingsRepository.getUserAvatar() ?: getRandomAvatar()
                     val currentLanguage = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage())
-                    val currentRegion = settingsRepository.getAppRegion()
+                    val currentRegion = SettingsInteractor.resolveRegion(settingsRepository.getAppRegion())
                     createPreferencesOnSignUp(
                         avatarKey = currentAvatar,
                         language = currentLanguage,
-                        region = currentRegion ?: "US"
+                        region = currentRegion
                     )
                 }
             }
