@@ -17,12 +17,15 @@ import common.domain.models.content.GenericContent
 import common.domain.models.person.PersonImage
 import common.domain.models.util.MediaType
 import common.ui.components.button.GenericButton
+import common.ui.components.card.ContentListCard
 import common.ui.components.card.DefaultContentCard
 import common.ui.components.card.PersonImages
 import common.util.UiConstants.BROWSE_CARD_PADDING_HORIZONTAL
 import common.util.UiConstants.BROWSE_CARD_PADDING_VERTICAL
 import common.util.UiConstants.BROWSE_MIN_CARD_WIDTH
 import common.util.UiConstants.DEFAULT_MARGIN
+import common.util.UiConstants.SMALL_MARGIN
+import common.util.UiConstants.SMALL_PADDING
 import common.util.calculateCardsPerRow
 import common.util.dpToPx
 import common.util.platform.getScreenSizeInfo
@@ -31,7 +34,12 @@ import common.util.removeParentPadding
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun <T> GenericGrid(itemList: List<T>, maxCardsNumber: Int, displayItem: @Composable (T, Dp) -> Unit) {
+fun <T> GenericGrid(
+    itemList: List<T>,
+    maxCardsNumber: Int,
+    displayListItem: (@Composable (T) -> Unit)? = null,
+    displayItem: @Composable (T, Dp) -> Unit
+) {
     val density = LocalDensity.current
     val screenWidth = density.run { getScreenSizeInfo().widthPx }
     val spacing = density.run { DEFAULT_MARGIN.dp.roundToPx() }
@@ -49,12 +57,15 @@ fun <T> GenericGrid(itemList: List<T>, maxCardsNumber: Int, displayItem: @Compos
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         val filteredList = itemList.take(maxCardsNumber)
-            .chunked(numCardsPerRow)
 
-        filteredList.forEach { rowItems ->
-            Row {
-                rowItems.forEach { content ->
-                    displayItem(content, adjustedCardSize)
+        if (numCardsPerRow == 1 && displayListItem != null) {
+            filteredList.forEach { content -> displayListItem(content) }
+        } else {
+            filteredList.chunked(numCardsPerRow).forEach { rowItems ->
+                Row {
+                    rowItems.forEach { content ->
+                        displayItem(content, adjustedCardSize)
+                    }
                 }
             }
         }
@@ -72,7 +83,21 @@ fun GridContentList(
     Column {
         GenericGrid(
             itemList = mediaContentList,
-            maxCardsNumber = maxCardsNumber ?: mediaContentList.size
+            maxCardsNumber = maxCardsNumber ?: mediaContentList.size,
+            displayListItem = { content ->
+                ContentListCard(
+                    modifier = Modifier.padding(
+                        horizontal = SMALL_MARGIN.dp,
+                        vertical = SMALL_PADDING.dp
+                    ),
+                    imageUrl = content.posterPath,
+                    title = content.name,
+                    rating = content.rating,
+                    goToDetails = {
+                        openContentDetails(content.id, content.mediaType)
+                    }
+                )
+            }
         ) { content, size ->
             DefaultContentCard(
                 modifier = Modifier

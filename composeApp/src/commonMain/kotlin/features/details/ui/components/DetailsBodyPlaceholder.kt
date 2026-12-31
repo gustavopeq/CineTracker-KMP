@@ -64,7 +64,7 @@ private fun TextLinePlaceholder(endPadding: Int) {
         modifier = Modifier
             .padding(start = DEFAULT_MARGIN.dp, end = endPadding.dp)
             .fillMaxWidth()
-            .height(14.dp)
+            .height(DEFAULT_MARGIN.dp)
             .clip(RoundedCornerShape(TEXT_PLACEHOLDER_CORNER_PERCENTAGE))
     )
     Spacer(modifier = Modifier.height(SMALL_PADDING.dp))
@@ -76,16 +76,16 @@ private fun CategoriesPlaceholder() {
     ComponentPlaceholder(
         modifier = Modifier
             .padding(start = DEFAULT_MARGIN.dp)
-            .width(150.dp)
-            .height(14.dp)
+            .width(152.dp)
+            .height(DEFAULT_MARGIN.dp)
             .clip(RoundedCornerShape(TEXT_PLACEHOLDER_CORNER_PERCENTAGE))
     )
     Spacer(modifier = Modifier.height(SMALL_PADDING.dp))
     ComponentPlaceholder(
         modifier = Modifier
             .padding(start = DEFAULT_MARGIN.dp)
-            .width(90.dp)
-            .height(14.dp)
+            .width(88.dp)
+            .height(DEFAULT_MARGIN.dp)
             .clip(RoundedCornerShape(TEXT_PLACEHOLDER_CORNER_PERCENTAGE))
     )
 }

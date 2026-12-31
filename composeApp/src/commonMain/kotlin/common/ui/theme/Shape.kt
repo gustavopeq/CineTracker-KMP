@@ -14,6 +14,6 @@ val RoundCornerShapes = Shapes(
     // Small = round on top
     small = RoundedCornerShape(topStart = CARD_ROUND_CORNER.dp, topEnd = CARD_ROUND_CORNER.dp),
     // Medium = completely round
-    medium = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(8.dp),
     large = RoundedCornerShape(8.dp)
 )

@@ -137,7 +137,7 @@ fun GenericTab(text: String, isSelected: Boolean, onClick: () -> Unit, onLongCli
     val tabModifier = if (isSelected) {
         Modifier.basicMarquee(
             iterations = 1,
-            spacing = MarqueeSpacing(10.dp)
+            spacing = MarqueeSpacing(LARGE_PADDING.dp)
         )
     } else {
         Modifier

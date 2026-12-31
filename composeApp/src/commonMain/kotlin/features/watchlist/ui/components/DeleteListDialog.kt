@@ -17,6 +17,7 @@ import cinetracker_kmp.composeapp.generated.resources.delete_list_display_title
 import common.ui.components.button.SimpleButton
 import common.ui.theme.MainBarGreyColor
 import common.util.UiConstants.CARD_ROUND_CORNER
+import common.util.UiConstants.DEFAULT_MARGIN
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -59,7 +60,7 @@ fun DeleteListDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 private fun RemoveDialogButton(text: String, textColor: Color, onClick: () -> Unit) {
     SimpleButton(
-        modifier = Modifier.offset(y = 15.dp),
+        modifier = Modifier.offset(y = DEFAULT_MARGIN.dp),
         text = text,
         textColor = textColor,
         onClick = onClick

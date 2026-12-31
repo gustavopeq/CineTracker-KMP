@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
@@ -39,6 +40,8 @@ import common.domain.models.util.MediaType
 import common.domain.models.util.SortTypeItem
 import common.ui.MainViewModel
 import common.ui.components.ComponentPlaceholder
+import common.ui.components.card.ContentListCard
+import common.ui.components.card.ContentListCardPlaceholder
 import common.ui.components.card.DefaultContentCard
 import common.ui.theme.RoundCornerShapes
 import common.util.UiConstants.BROWSE_CARD_PADDING_HORIZONTAL
@@ -47,6 +50,7 @@ import common.util.UiConstants.BROWSE_MIN_CARD_WIDTH
 import common.util.UiConstants.BROWSE_SCAFFOLD_EXTRA_HEIGHT
 import common.util.UiConstants.BROWSE_SCAFFOLD_HEIGHT_OFFSET
 import common.util.UiConstants.DEFAULT_MARGIN
+import common.util.UiConstants.LIST_PLACEHOLDER_COUNT
 import common.util.UiConstants.POSTER_ASPECT_RATIO_MULTIPLY
 import common.util.UiConstants.SMALL_MARGIN
 import common.util.UiConstants.SMALL_PADDING
@@ -195,15 +199,21 @@ private fun BrowseBody(
         density
     )
 
+    val showAsList = numCardsPerRow == 1
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
         when (pagingData.loadState.refresh) {
             is LoadState.Loading -> {
-                BrowseBodyPlaceholder(
-                    numberOfCards = numCardsPerRow,
-                    cardWidth = adjustedCardSize
-                )
+                if (showAsList) {
+                    BrowseListPlaceholder()
+                } else {
+                    BrowseBodyPlaceholder(
+                        numberOfCards = numCardsPerRow,
+                        cardWidth = adjustedCardSize
+                    )
+                }
             }
             is LoadState.Error -> {
                 viewModel.onEvent(BrowseEvent.OnError)
@@ -217,29 +227,45 @@ private fun BrowseBody(
                     items(pagingData.itemCount) { index ->
                         val content = pagingData[index]
                         content?.let {
-                            DefaultContentCard(
-                                modifier = Modifier
-                                    .width(adjustedCardSize)
-                                    .padding(
-                                        horizontal = BROWSE_CARD_PADDING_HORIZONTAL.dp,
-                                        vertical = BROWSE_CARD_PADDING_VERTICAL.dp
-                                    ),
-                                cardWidth = adjustedCardSize,
-                                imageUrl = content.posterPath,
-                                title = content.name,
-                                rating = content.rating,
-                                goToDetails = {
-                                    goToDetails(
-                                        content.id,
-                                        content.mediaType,
-                                        content.posterPath
-                                    )
-                                }
-                            )
+                            val openDetails = {
+                                goToDetails(content.id, content.mediaType, content.posterPath)
+                            }
+                            if (showAsList) {
+                                ContentListCard(
+                                    modifier = Modifier.padding(vertical = SMALL_PADDING.dp),
+                                    imageUrl = content.posterPath,
+                                    title = content.name,
+                                    rating = content.rating,
+                                    goToDetails = openDetails
+                                )
+                            } else {
+                                DefaultContentCard(
+                                    modifier = Modifier
+                                        .width(adjustedCardSize)
+                                        .padding(
+                                            horizontal = BROWSE_CARD_PADDING_HORIZONTAL.dp,
+                                            vertical = BROWSE_CARD_PADDING_VERTICAL.dp
+                                        ),
+                                    cardWidth = adjustedCardSize,
+                                    imageUrl = content.posterPath,
+                                    title = content.name,
+                                    rating = content.rating,
+                                    goToDetails = openDetails
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BrowseListPlaceholder() {
+    LazyColumn(modifier = Modifier.padding(horizontal = SMALL_MARGIN.dp)) {
+        items(LIST_PLACEHOLDER_COUNT) {
+            ContentListCardPlaceholder(modifier = Modifier.padding(vertical = SMALL_PADDING.dp))
         }
     }
 }
@@ -271,7 +297,7 @@ private fun BrowseBodyPlaceholder(numberOfCards: Int, cardWidth: Dp) {
                 ComponentPlaceholder(
                     modifier = Modifier
                         .width(cardWidth)
-                        .height(50.dp)
+                        .height(48.dp)
                         .clip(RoundCornerShapes.extraSmall)
                 )
             }

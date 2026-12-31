@@ -108,7 +108,7 @@ fun SettingsScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .clickable(onClick = goToAuth)
-                        .padding(vertical = 14.dp)
+                        .padding(vertical = DEFAULT_MARGIN.dp)
                 )
             }
             Spacer(modifier = Modifier.height(DEFAULT_MARGIN.dp))

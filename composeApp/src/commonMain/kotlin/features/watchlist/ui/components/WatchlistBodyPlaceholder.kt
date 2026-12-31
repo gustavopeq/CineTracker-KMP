@@ -57,16 +57,16 @@ fun WatchlistBodyPlaceholder() {
                         ComponentPlaceholder(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(15.dp)
+                                .height(DEFAULT_MARGIN.dp)
                                 .clip(RoundedCornerShape(TEXT_PLACEHOLDER_CORNER_PERCENTAGE))
                         )
                         Spacer(modifier = Modifier.width(DEFAULT_MARGIN.dp))
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(DEFAULT_PADDING.dp))
                     // Rating
                     ComponentPlaceholder(
                         modifier = Modifier
-                            .width(50.dp)
+                            .width(48.dp)
                             .height(12.dp)
                             .clip(RoundedCornerShape(TEXT_PLACEHOLDER_CORNER_PERCENTAGE))
                     )
@@ -74,8 +74,8 @@ fun WatchlistBodyPlaceholder() {
                     // Content Type Tag
                     ComponentPlaceholder(
                         modifier = Modifier
-                            .width(50.dp)
-                            .height(14.dp)
+                            .width(48.dp)
+                            .height(DEFAULT_MARGIN.dp)
                             .clip(RoundedCornerShape(TEXT_PLACEHOLDER_CORNER_PERCENTAGE))
                     )
                 }

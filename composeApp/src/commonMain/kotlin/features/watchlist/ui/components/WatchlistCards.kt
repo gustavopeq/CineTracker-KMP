@@ -200,7 +200,7 @@ fun MediaTypeTag(modifier: Modifier = Modifier, mediaType: MediaType) {
 
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 50.dp)
+            .defaultMinSize(minWidth = 48.dp)
             .background(color = PrimaryYellowColor_90),
         contentAlignment = Alignment.Center
     ) {

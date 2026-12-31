@@ -21,12 +21,13 @@ import cinetracker_kmp.composeapp.generated.resources.ic_edit
 import common.ui.theme.MainBarGreyColor
 import common.ui.theme.PrimaryWhiteColor
 import common.ui.theme.PrimaryYellowColor
+import common.util.UiConstants.DEFAULT_PADDING
 import common.util.UiConstants.PROFILE_AVATAR_SIZE
 import features.settings.ui.model.getDrawableForAvatarKey
 import org.jetbrains.compose.resources.painterResource
 
 private const val EDIT_ICON_SIZE = 32
-private const val EDIT_ICON_PADDING = 6
+private const val EDIT_ICON_PADDING = DEFAULT_PADDING
 
 @Composable
 fun ProfileAvatar(
