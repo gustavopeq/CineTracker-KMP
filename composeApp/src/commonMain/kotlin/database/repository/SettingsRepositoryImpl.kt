@@ -1,9 +1,15 @@
 package database.repository
 
 import com.russhwolf.settings.Settings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
 
 class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepository {
+
+    private val appLanguage = MutableStateFlow(settings.getStringOrNull(KEY_APP_LANGUAGE))
+    override val appLanguageChanges: Flow<String?> = appLanguage.asStateFlow()
 
     override fun hasCompletedOnboarding(): Boolean = settings.getBoolean(KEY_ONBOARDING_COMPLETED, false)
 
@@ -27,6 +33,13 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
 
     override fun setAppLanguage(languageTag: String) {
         settings.putString(KEY_APP_LANGUAGE, languageTag)
+        appLanguage.value = languageTag
+    }
+
+    override fun getSavedTitlesLanguage(): String? = settings.getStringOrNull(KEY_SAVED_TITLES_LANGUAGE)
+
+    override fun setSavedTitlesLanguage(languageTag: String) {
+        settings.putString(KEY_SAVED_TITLES_LANGUAGE, languageTag)
     }
 
     override fun getAppRegion(): String? = settings.getStringOrNull(KEY_APP_REGION)
@@ -85,6 +98,7 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         private const val KEY_DETAILS_OVERLAY_SEEN = "details_overlay_seen"
         private const val KEY_ENGAGEMENT_REMINDERS_ENABLED = "engagement_reminders_enabled"
         private const val KEY_APP_LANGUAGE = "app_language"
+        private const val KEY_SAVED_TITLES_LANGUAGE = "saved_titles_language"
         private const val KEY_APP_REGION = "app_region"
         private const val KEY_USER_AVATAR = "user_avatar"
         private const val KEY_HAS_LOCAL_CHANGES = "has_local_changes"

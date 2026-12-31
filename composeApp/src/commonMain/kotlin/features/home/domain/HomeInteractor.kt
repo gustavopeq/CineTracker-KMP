@@ -26,6 +26,10 @@ class HomeInteractor(
         private const val TAG = "HomeInteractor"
     }
 
+    fun getAppLanguage(): String = settingsInteractor.getAppLanguage()
+
+    fun getAppLanguageFlow(): Flow<String> = settingsInteractor.getAppLanguageFlow()
+
     suspend fun getTrendingMulti(): HomeState {
         val homeState = HomeState()
         val language = settingsInteractor.getAppLanguage()

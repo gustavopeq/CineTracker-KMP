@@ -137,6 +137,8 @@ class DatabaseRepositoryImpl(
     override suspend fun getEntitiesWithMissingCachedFields(): List<ContentEntity> =
         contentEntityDao.getEntitiesWithMissingCachedFields()
 
+    override suspend fun getAllItems(): List<ContentEntity> = contentEntityDao.getAllSnapshot()
+
     override suspend fun updateCachedFields(
         contentId: Int,
         mediaType: MediaType,

@@ -1,5 +1,7 @@
 package database.repository
 
+import kotlinx.coroutines.flow.Flow
+
 interface SettingsRepository {
     fun hasCompletedOnboarding(): Boolean
     fun setOnboardingCompleted()
@@ -9,6 +11,13 @@ interface SettingsRepository {
     fun setEngagementRemindersEnabled(enabled: Boolean)
     fun getAppLanguage(): String?
     fun setAppLanguage(languageTag: String)
+
+    /** The stored language tag, again each time the language picker or the cloud preferences change it. */
+    val appLanguageChanges: Flow<String?>
+
+    /** Language the saved titles were last fetched in. */
+    fun getSavedTitlesLanguage(): String?
+    fun setSavedTitlesLanguage(languageTag: String)
     fun getAppRegion(): String?
     fun setAppRegion(regionCode: String)
     fun getUserAvatar(): String?

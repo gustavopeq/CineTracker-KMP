@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HomeViewModel(
     private val homeInteractor: HomeInteractor,
@@ -61,11 +62,12 @@ class HomeViewModel(
     val showListBottomSheet: StateFlow<Boolean> get() = _showListBottomSheet
 
     private var loadJob: Job? = null
+    private var loadedLanguage: String? = null
     private var featuredStatusJob: Job? = null
 
     init {
         runBackfill()
-        loadHomeScreen()
+        observeAppLanguage()
         collectWatchlist()
         collectAllLists()
     }
@@ -88,8 +90,25 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Loads Home and, on every later language change, reloads it and the saved titles,
+     * also while another screen is on top.
+     */
+    private fun observeAppLanguage() {
+        viewModelScope.launch {
+            homeInteractor.getAppLanguageFlow().collectLatest {
+                loadHomeScreen()
+                withContext(Dispatchers.IO) { cachedFieldsBackfill.refreshSavedTitles() }
+            }
+        }
+    }
+
     private fun loadHomeScreen() {
-        if (loadJob?.isActive == true) return
+        val language = homeInteractor.getAppLanguage()
+        val isLoadingOrLoaded = loadJob?.isActive == true || _loadState.value is DataLoadStatus.Success
+        if (isLoadingOrLoaded && language == loadedLanguage) return
+        loadJob?.cancel()
+        loadedLanguage = language
         loadJob = viewModelScope.launch {
             _loadState.value = DataLoadStatus.Loading
             val homeState = homeInteractor.getTrendingMulti()

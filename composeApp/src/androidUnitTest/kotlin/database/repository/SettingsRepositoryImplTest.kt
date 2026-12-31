@@ -10,6 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -23,6 +25,7 @@ class SettingsRepositoryImplTest {
     @Before
     fun setUp() {
         MockKAnnotations.init(this)
+        every { settings.getStringOrNull("app_language") } returns null
         repository = SettingsRepositoryImpl(settings)
     }
 
@@ -210,5 +213,23 @@ class SettingsRepositoryImplTest {
         assertEquals(mapOf(3 to "horror", 4 to "sci fi"), repository.getSyncedListNames())
         repository.setSyncedListNames(emptyMap())
         verify { settings.remove("synced_list_names") }
+    }
+
+    @Test
+    fun `appLanguageChanges holds the language that was set last`() = runTest {
+        every { settings.getStringOrNull("app_language") } returns "en-US"
+        val repository = SettingsRepositoryImpl(settings)
+        assertEquals("en-US", repository.appLanguageChanges.first())
+
+        repository.setAppLanguage("fr-FR")
+
+        assertEquals("fr-FR", repository.appLanguageChanges.first())
+    }
+
+    @Test
+    fun `setSavedTitlesLanguage stores the language`() {
+        repository.setSavedTitlesLanguage("it-IT")
+
+        verify { settings.putString("saved_titles_language", "it-IT") }
     }
 }

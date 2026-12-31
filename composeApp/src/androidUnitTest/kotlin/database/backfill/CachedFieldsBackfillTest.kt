@@ -10,19 +10,24 @@ import features.settings.domain.SettingsInteractor
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import network.models.ApiError
 import network.repository.movie.MovieRepository
 import network.repository.show.ShowRepository
+import network.util.Right
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -120,4 +125,96 @@ class CachedFieldsBackfillTest {
         coVerify(exactly = 1) { movieRepository.getMovieDetailsById(100, any()) }
         coVerify(exactly = 1) { databaseRepository.updateCachedFields(any(), any(), any(), any(), any()) }
     }
+
+    // region refreshSavedTitles
+
+    private fun savedTitles(vararg ids: Int, language: String? = "en-US") {
+        every { settingsInteractor.getSavedTitlesLanguage() } returns language
+        every { settingsInteractor.getAppLanguage() } returns "fr-FR"
+        every { settingsInteractor.setSavedTitlesLanguage(any()) } just runs
+        coEvery { databaseRepository.getAllItems() } returns ids.map { fakeContentEntity(contentId = it) }
+        coEvery { databaseRepository.updateCachedFields(any(), any(), any(), any(), any()) } just runs
+    }
+
+    private fun serverHas(id: Int) {
+        coEvery { movieRepository.getMovieDetailsById(id, "fr-FR") } returns successFlow(
+            fakeMovieResponse(id = id, title = "Titre $id")
+        )
+    }
+
+    private fun serverFails(id: Int) {
+        coEvery { movieRepository.getMovieDetailsById(id, "fr-FR") } returns flowOf(Right(ApiError()))
+    }
+
+    @Test
+    fun `refreshSavedTitles fetches every saved title in the new language and records it`() = runTest {
+        savedTitles(1, 2)
+        serverHas(1)
+        serverHas(2)
+
+        backfill.refreshSavedTitles()
+
+        coVerify { databaseRepository.updateCachedFields(1, MediaType.MOVIE, "Titre 1", "/poster.jpg", 7.5f) }
+        coVerify { databaseRepository.updateCachedFields(2, MediaType.MOVIE, "Titre 2", "/poster.jpg", 7.5f) }
+        verify { settingsInteractor.setSavedTitlesLanguage("fr-FR") }
+    }
+
+    @Test
+    fun `refreshSavedTitles does nothing when the titles are already in the app language`() = runTest {
+        savedTitles(1, language = "fr-FR")
+
+        backfill.refreshSavedTitles()
+
+        coVerify(exactly = 0) { databaseRepository.getAllItems() }
+    }
+
+    @Test
+    fun `refreshSavedTitles tries again later when there is no connection`() = runTest {
+        savedTitles(1, 2)
+        serverFails(1)
+        serverFails(2)
+
+        backfill.refreshSavedTitles()
+
+        verify(exactly = 0) { settingsInteractor.setSavedTitlesLanguage("fr-FR") }
+    }
+
+    @Test
+    fun `refreshSavedTitles forgets the recorded language until the run finishes`() = runTest {
+        savedTitles(1)
+        serverHas(1)
+
+        backfill.refreshSavedTitles()
+
+        coVerifyOrder {
+            settingsInteractor.setSavedTitlesLanguage("")
+            databaseRepository.updateCachedFields(1, MediaType.MOVIE, "Titre 1", "/poster.jpg", 7.5f)
+            settingsInteractor.setSavedTitlesLanguage("fr-FR")
+        }
+    }
+
+    @Test
+    fun `refreshSavedTitles records the language when only a removed title fails`() = runTest {
+        savedTitles(1, 2)
+        serverHas(1)
+        serverFails(2)
+
+        backfill.refreshSavedTitles()
+
+        verify { settingsInteractor.setSavedTitlesLanguage("fr-FR") }
+    }
+
+    @Test
+    fun `refreshSavedTitles tries again later when the connection drops on the way`() = runTest {
+        savedTitles(1, 2)
+        coEvery { movieRepository.getMovieDetailsById(1, "fr-FR") } returns
+            successFlow(fakeMovieResponse(id = 1)) andThen flowOf(Right(ApiError()))
+        serverFails(2)
+
+        backfill.refreshSavedTitles()
+
+        verify(exactly = 0) { settingsInteractor.setSavedTitlesLanguage("fr-FR") }
+    }
+
+    // endregion
 }

@@ -99,11 +99,8 @@ private fun Home(
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (loadState !is DataLoadStatus.Success) {
-            viewModel.onEvent(HomeEvent.LoadHome)
-        }
-    }
+    // Every time Home comes back: the view model skips the load when nothing changed.
+    LaunchedEffect(Unit) { viewModel.onEvent(HomeEvent.LoadHome) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         val posterWidth = getScreenSizeInfo().widthDp.value

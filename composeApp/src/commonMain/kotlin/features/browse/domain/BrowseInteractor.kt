@@ -18,6 +18,8 @@ class BrowseInteractor(
     private val showRepository: ShowRepository,
     private val settingsInteractor: SettingsInteractor
 ) {
+    fun getAppLanguage(): String = settingsInteractor.getAppLanguage()
+
     fun getMediaContentListPager(
         contentListType: ContentListType,
         mediaType: MediaType

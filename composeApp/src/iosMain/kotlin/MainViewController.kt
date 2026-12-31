@@ -5,9 +5,7 @@ import common.util.platform.AppHaptics
 import common.util.platform.AppNotifications
 import common.util.platform.PlatformUtils
 import core.di.KoinInitializer
-import database.repository.SettingsRepository
 import io.sentry.kotlin.multiplatform.Sentry
-import org.koin.mp.KoinPlatform
 
 fun mainViewController() = ComposeUIViewController(
     configure = {
@@ -15,17 +13,10 @@ fun mainViewController() = ComposeUIViewController(
         initSentry()
         AppHaptics.warmUp()
         AppNotifications.setupNotificationDelegate()
-        rescheduleEngagementRemindersIfEnabled()
+        AppNotifications.rescheduleEngagementRemindersIfEnabled()
     }
 ) {
     MainAppView()
-}
-
-private fun rescheduleEngagementRemindersIfEnabled() {
-    val settingsRepository: SettingsRepository = KoinPlatform.getKoin().get()
-    if (settingsRepository.areEngagementRemindersEnabled()) {
-        AppNotifications.scheduleEngagementReminders()
-    }
 }
 
 private fun initSentry() {

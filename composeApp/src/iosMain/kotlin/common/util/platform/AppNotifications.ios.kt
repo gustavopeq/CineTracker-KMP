@@ -1,9 +1,11 @@
 package common.util.platform
 
 import common.util.EngagementMessages
+import database.repository.SettingsRepository
 import io.sentry.kotlin.multiplatform.Sentry
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
+import org.koin.mp.KoinPlatform
 import platform.Foundation.NSDateComponents
 import platform.UserNotifications.UNCalendarNotificationTrigger
 import platform.UserNotifications.UNMutableNotificationContent
@@ -39,6 +41,13 @@ actual object AppNotifications {
 
     fun setupNotificationDelegate() {
         UNUserNotificationCenter.currentNotificationCenter().delegate = notificationDelegate
+    }
+
+    /** Pending reminders keep the text they were scheduled with, so they are written again in the current language. */
+    fun rescheduleEngagementRemindersIfEnabled() {
+        if (KoinPlatform.getKoin().get<SettingsRepository>().areEngagementRemindersEnabled()) {
+            scheduleEngagementReminders()
+        }
     }
 
     actual fun scheduleEngagementReminders() {

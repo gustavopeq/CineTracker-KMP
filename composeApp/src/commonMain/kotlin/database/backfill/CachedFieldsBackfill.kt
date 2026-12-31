@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import common.domain.models.content.GenericContent
 import common.domain.models.content.toGenericContent
 import common.domain.models.util.MediaType
+import database.model.ContentEntity
 import database.repository.DatabaseRepository
 import features.settings.domain.SettingsInteractor
 import network.models.content.common.MovieResponse
@@ -34,17 +35,37 @@ class CachedFieldsBackfill(
 
         val uniqueContent = staleEntities.distinctBy { it.contentId to it.mediaType }
 
-        uniqueContent.forEach { entity ->
-            val mediaType = MediaType.getType(entity.mediaType)
-            val details = fetchDetails(entity.contentId, mediaType) ?: return@forEach
-            databaseRepository.updateCachedFields(
-                contentId = entity.contentId,
-                mediaType = mediaType,
-                title = details.name,
-                posterPath = details.posterPath,
-                voteAverage = details.rating.toFloat()
-            )
-        }
+        uniqueContent.forEach { refresh(it) }
+    }
+
+    /**
+     * Saved titles are stored in the language they were added in: fetches them again when the app language
+     * differs. The recorded language stays blank until the run finishes, so an interrupted or offline run is
+     * redone, even after switching back. A title TMDB no longer has fails every time, so it does not count
+     * as being offline.
+     */
+    suspend fun refreshSavedTitles() {
+        val language = settingsInteractor.getAppLanguage()
+        if (settingsInteractor.getSavedTitlesLanguage() == language) return
+        settingsInteractor.setSavedTitlesLanguage("")
+
+        val saved = databaseRepository.getAllItems().distinctBy { it.contentId to it.mediaType }
+        val (refreshed, failed) = saved.partition { refresh(it) }
+        val isOnline = failed.isEmpty() || refreshed.lastOrNull()?.let { refresh(it) } == true
+        if (isOnline) settingsInteractor.setSavedTitlesLanguage(language)
+    }
+
+    private suspend fun refresh(entity: ContentEntity): Boolean {
+        val mediaType = MediaType.getType(entity.mediaType)
+        val details = fetchDetails(entity.contentId, mediaType) ?: return false
+        databaseRepository.updateCachedFields(
+            contentId = entity.contentId,
+            mediaType = mediaType,
+            title = details.name,
+            posterPath = details.posterPath,
+            voteAverage = details.rating.toFloat()
+        )
+        return true
     }
 
     private suspend fun fetchDetails(contentId: Int, mediaType: MediaType): GenericContent? {

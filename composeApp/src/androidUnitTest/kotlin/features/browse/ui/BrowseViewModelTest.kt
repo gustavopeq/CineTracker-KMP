@@ -34,6 +34,7 @@ class BrowseViewModelTest {
         MockKAnnotations.init(this)
         Dispatchers.setMain(testDispatcher)
         every { interactor.getMediaContentListPager(any(), any()) } returns flowOf(PagingData.empty())
+        every { interactor.getAppLanguage() } returns "en-US"
     }
 
     @After
@@ -116,6 +117,20 @@ class BrowseViewModelTest {
 
         viewModel.onEvent(BrowseEvent.OnError)
 
+        viewModel.onEvent(event)
+        advanceUntilIdle()
+
+        verify(exactly = 2) { interactor.getMediaContentListPager(any(), any()) }
+    }
+
+    @Test
+    fun `UpdateSortType loads the list again after the language changed`() = runTest {
+        val viewModel = createViewModel()
+        val event = BrowseEvent.UpdateSortType(SortTypeItem.Popular, MediaType.MOVIE)
+        viewModel.onEvent(event)
+        advanceUntilIdle()
+
+        every { interactor.getAppLanguage() } returns "ja-JP"
         viewModel.onEvent(event)
         advanceUntilIdle()
 

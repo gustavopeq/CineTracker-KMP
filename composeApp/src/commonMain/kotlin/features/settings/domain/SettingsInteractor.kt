@@ -6,8 +6,11 @@ import common.util.platform.PlatformUtils
 import database.repository.SettingsRepository
 import features.settings.ui.model.DEFAULT_AVATAR_KEY
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 data class LanguageItem(val tag: String, val displayName: String)
@@ -33,6 +36,14 @@ class SettingsInteractor(
         val language = PlatformUtils.getUserLanguage()
         return supportedLanguageTags.firstOrNull { it.substringBefore("-") == language } ?: DEFAULT_LANGUAGE_TAG
     }
+
+    /** The language the app is showing, again each time it changes. */
+    fun getAppLanguageFlow(): Flow<String> =
+        settingsRepository.appLanguageChanges.map { getAppLanguage() }.distinctUntilChanged()
+
+    fun getSavedTitlesLanguage(): String? = settingsRepository.getSavedTitlesLanguage()
+
+    fun setSavedTitlesLanguage(languageTag: String) = settingsRepository.setSavedTitlesLanguage(languageTag)
 
     fun setAppLanguage(languageTag: String) {
         val previousLanguage = getAppLanguage()

@@ -37,5 +37,6 @@ actual object PlatformUtils {
     actual fun applyAppLocale(languageTag: String) {
         NSUserDefaults.standardUserDefaults.setObject(listOf(languageTag), forKey = "AppleLanguages")
         NSUserDefaults.standardUserDefaults.synchronize()
+        AppNotifications.rescheduleEngagementRemindersIfEnabled()
     }
 }

@@ -19,6 +19,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -500,4 +502,15 @@ class SettingsInteractorTest {
     }
 
     // endregion
+
+    @Test
+    fun `getAppLanguageFlow emits the language shown and only when it changes`() = runTest {
+        every { settingsRepository.appLanguageChanges } returns flowOf(null, "en-US", "fr-FR")
+        every { settingsRepository.getAppLanguage() } returnsMany listOf(null, "en-US", "fr-FR")
+        every { PlatformUtils.getLocale() } returns "en-US"
+
+        val languages = interactor.getAppLanguageFlow().toList()
+
+        assertEquals(listOf("en-US", "fr-FR"), languages)
+    }
 }

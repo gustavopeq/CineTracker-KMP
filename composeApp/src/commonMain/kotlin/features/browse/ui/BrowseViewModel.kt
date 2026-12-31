@@ -10,6 +10,7 @@ import common.domain.models.util.MediaType
 import common.domain.models.util.SortTypeItem
 import features.browse.domain.BrowseInteractor
 import features.browse.events.BrowseEvent
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -27,8 +28,11 @@ class BrowseViewModel(private val interactor: BrowseInteractor) : ViewModel() {
     )
     val showPager: StateFlow<PagingData<GenericContent>> get() = _showPager
 
-    private var movieSortTypeSelected: ContentListType? = null
-    private var showSortTypeSelected: ContentListType? = null
+    /** Sort type and language of the list each pager holds. */
+    private var movieListLoaded: Pair<ContentListType, String>? = null
+    private var showListLoaded: Pair<ContentListType, String>? = null
+    private var moviePagerJob: Job? = null
+    private var showPagerJob: Job? = null
 
     private val mediaTypeSelected = MutableStateFlow(MediaType.MOVIE)
 
@@ -41,34 +45,41 @@ class BrowseViewModel(private val interactor: BrowseInteractor) : ViewModel() {
     }
 
     private fun updateSortType(sortTypeItem: SortTypeItem, mediaType: MediaType) {
-        val currentSortType = when (mediaType) {
-            MediaType.MOVIE -> movieSortTypeSelected
-            MediaType.SHOW -> showSortTypeSelected
+        val loaded = when (mediaType) {
+            MediaType.MOVIE -> movieListLoaded
+            MediaType.SHOW -> showListLoaded
             else -> return
         }
+        val requested = sortTypeItem.listType to interactor.getAppLanguage()
+        if (requested == loaded) return
 
-        if (sortTypeItem.listType != currentSortType) {
-            viewModelScope.launch {
-                interactor.getMediaContentListPager(
-                    sortTypeItem.listType,
-                    mediaType
-                )
-                    .distinctUntilChanged()
-                    .cachedIn(viewModelScope)
-                    .collect {
-                        when (mediaType) {
-                            MediaType.MOVIE -> {
-                                movieSortTypeSelected = sortTypeItem.listType
-                                _moviePager.value = it
-                            }
-                            MediaType.SHOW -> {
-                                showSortTypeSelected = sortTypeItem.listType
-                                _showPager.value = it
-                            }
-                            else -> {}
+        val job = viewModelScope.launch {
+            interactor.getMediaContentListPager(
+                sortTypeItem.listType,
+                mediaType
+            )
+                .distinctUntilChanged()
+                .cachedIn(viewModelScope)
+                .collect {
+                    when (mediaType) {
+                        MediaType.MOVIE -> {
+                            movieListLoaded = requested
+                            _moviePager.value = it
                         }
+                        MediaType.SHOW -> {
+                            showListLoaded = requested
+                            _showPager.value = it
+                        }
+                        else -> {}
                     }
-            }
+                }
+        }
+        if (mediaType == MediaType.MOVIE) {
+            moviePagerJob?.cancel()
+            moviePagerJob = job
+        } else {
+            showPagerJob?.cancel()
+            showPagerJob = job
         }
     }
 
@@ -77,8 +88,8 @@ class BrowseViewModel(private val interactor: BrowseInteractor) : ViewModel() {
     }
 
     private fun resetBrowse() {
-        movieSortTypeSelected = null
-        showSortTypeSelected = null
+        movieListLoaded = null
+        showListLoaded = null
         _moviePager.value = PagingData.empty()
         _showPager.value = PagingData.empty()
     }

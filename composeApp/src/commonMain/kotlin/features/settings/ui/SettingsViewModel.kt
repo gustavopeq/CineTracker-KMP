@@ -46,6 +46,7 @@ class SettingsViewModel(
 
     fun onEvent(event: SettingsEvent) {
         when (event) {
+            SettingsEvent.Refresh -> refreshSettings()
             is SettingsEvent.NotificationPermissionResult -> handlePermissionResult(event.granted)
             SettingsEvent.DisableNotifications -> disableNotifications()
             SettingsEvent.SignOut -> signOut()

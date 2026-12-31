@@ -41,6 +41,8 @@ interface DatabaseRepository {
 
     suspend fun getEntitiesWithMissingCachedFields(): List<ContentEntity>
 
+    suspend fun getAllItems(): List<ContentEntity>
+
     suspend fun updateCachedFields(
         contentId: Int,
         mediaType: MediaType,

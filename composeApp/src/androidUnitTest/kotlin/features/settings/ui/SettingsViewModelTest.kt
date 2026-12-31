@@ -264,4 +264,15 @@ class SettingsViewModelTest {
 
         assertFalse(viewModel.isLoading.value)
     }
+
+    @Test
+    fun `Refresh shows the region name in the current language`() {
+        setupDefaultMocks(region = "BR")
+        val viewModel = createViewModel()
+        every { settingsInteractor.getSupportedRegions() } returns listOf(RegionItem("BR", "Brasil"))
+
+        viewModel.onEvent(SettingsEvent.Refresh)
+
+        assertEquals("Brasil", viewModel.currentRegionDisplay.value)
+    }
 }
