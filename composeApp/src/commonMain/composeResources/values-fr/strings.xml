@@ -1,0 +1,299 @@
+<resources>
+    <string name="app_name">CineTracker</string>
+
+    <!-- Main Navigation -->
+    <string name="main_nav_home">Accueil</string>
+    <string name="main_nav_browse">Explorer</string>
+    <string name="main_nav_watchlist">Mes listes</string>
+    <string name="main_nav_search">Recherche</string>
+    <string name="main_nav_account">Compte</string>
+
+    <!-- Home screen -->
+    <string name="see_details_button_text">Voir les détails</string>
+    <string name="trending_today_header">Tendances du jour</string>
+    <string name="home_my_watchlist_header">Ma liste à voir</string>
+    <string name="carousel_see_all_button">Tout voir</string>
+    <string name="watchlist_carousel_empty_message">Quelque chose vous plaît\u00a0? Gardez une trace de tout ce que vous voulez regarder en l'ajoutant à votre liste «\u00a0À voir\u00a0».</string>
+    <string name="person_featured_card_role_header">Métier</string>
+    <string name="person_featured_card_known_for_header">Connu(e) pour</string>
+    <string name="coming_soon_header">Prochainement</string>
+    <string name="home_bottom_screen_message">On dirait que vous avez tout vu ici\u00a0!</string>
+    <string name="home_discover_more_button">Découvrir plus</string>
+    <string name="app_logo_image_description">Logo de l'application CineTracker</string>
+    <string name="home_my_list">Ma liste</string>
+    <string name="home_in_my_list">Ajouté</string>
+
+    <!-- Browse screen -->
+    <string name="movies_tab">Films</string>
+    <string name="shows_tab">Séries</string>
+    <string name="sort_by_header">Trier par</string>
+    <string name="filter_by_header">Filtrer par</string>
+    <string name="now_playing">À l'affiche</string>
+    <string name="upcoming_movies">À venir</string>
+    <string name="popular_movies">Populaires</string>
+    <string name="top_rated_movies">Les mieux notés</string>
+    <string name="show_airing_today">Diffusées aujourd'hui</string>
+    <string name="show_popular">Populaires</string>
+    <string name="show_top_rated">Les mieux notées</string>
+    <string name="show_on_the_air">En cours de diffusion</string>
+
+    <!-- Watchlist screen -->
+    <string name="watchlist_tab">À voir</string>
+    <string name="watched_tab">Déjà vus</string>
+    <string name="all_tag">Tout</string>
+    <string name="movie_tag">Film</string>
+    <string name="movie_only_tag">Films uniquement</string>
+    <string name="show_tag">Série</string>
+    <string name="show_only_tag">Séries uniquement</string>
+    <string name="remove_option_popup_menu">Retirer de «\u00a0%1$s\u00a0»</string>
+    <string name="move_to_list_option_popup_menu">Déplacer vers «\u00a0%1$s\u00a0»</string>
+    <string name="add_option_popup_menu">Ajouter à «\u00a0%1$s\u00a0»</string>
+    <string name="watchlist_sort_button">%1$s uniquement</string>
+    <string name="empty_list_header">Votre liste est vide</string>
+    <string name="empty_list_message">Recherchez un film ou une série pour l'ajouter à cette liste.</string>
+    <string name="empty_movie_list_message">Recherchez un film pour l'ajouter à cette liste.</string>
+    <string name="empty_show_list_message">Recherchez une série pour l'ajouter à cette liste.</string>
+    <string name="add_new_tab_description">Bouton de création d'une liste</string>
+    <string name="create_new_list_header">Créer une liste</string>
+    <string name="create_new_list_placeholder">NOM DE LA LISTE</string>
+    <string name="create_new_list_button">Créer</string>
+    <string name="rename_list">Renommer la liste</string>
+    <string name="save_list_button">Enregistrer</string>
+    <string name="edit_list">Modifier la liste</string>
+    <string name="drag_to_reorder">Glisser pour réorganiser</string>
+    <plurals name="title_count">
+        <item quantity="one">%1$d titre</item>
+        <item quantity="many">%1$d titres</item>
+        <item quantity="other">%1$d titres</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="one">%1$d film</item>
+        <item quantity="many">%1$d films</item>
+        <item quantity="other">%1$d films</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+    <string name="edit_list_description">Modifier «\u00a0%1$s\u00a0»</string>
+    <string name="card_options_description">Options pour «\u00a0%1$s\u00a0»</string>
+    <string name="delete_list_menu_item">Supprimer la liste</string>
+    <string name="list_name_already_exists">Ce nom de liste existe déjà</string>
+    <string name="move_to_top">Placer en haut</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="move_to_bottom">Placer en bas</string>
+    <string name="move_title">Déplacer «\u00a0%1$s\u00a0»</string>
+    <string name="watchlist_sort_my_order">Mon ordre</string>
+    <string name="watchlist_sort_recently_added">Ajouts récents</string>
+    <string name="move_to_other_list_item">Déplacer vers une autre liste</string>
+    <string name="move_to_other_list_header">Déplacer vers</string>
+    <string name="delete_list_display_title">Supprimer la liste</string>
+    <string name="delete_list_display_body">Voulez-vous vraiment supprimer cette liste\u00a0? Cette action est irréversible.</string>
+    <string name="delete_list_display_confirm_btn">Supprimer la liste</string>
+    <string name="delete_list_display_dismiss_btn">Annuler</string>
+    <string name="watchlist_sort_public_rating">Note du public</string>
+    <string name="watchlist_sort_personal_rating">Ma note</string>
+    <string name="watchlist_sort_options_header">Filtrer et trier</string>
+
+    <!-- Search screen -->
+    <string name="search_bar_placeholder">Films, séries ou personnes…</string>
+    <string name="search_top_results_tab">Meilleurs résultats</string>
+    <string name="search_movies_tab">Films</string>
+    <string name="search_shows_tab">Séries</string>
+    <string name="search_person_tab">Personnes</string>
+    <string name="search_error_title_message">Désolé… Aucun résultat trouvé :(</string>
+    <string name="search_error_description_message">Essayez de rechercher un autre film, une autre série ou une autre personne.</string>
+
+    <!-- Details screen -->
+    <string name="back_arrow_description">Retour</string>
+    <string name="more_options_videos">Vidéos</string>
+    <string name="more_options_similar">Recommandations</string>
+    <string name="images_tab">Images</string>
+    <string name="unknown">Inconnu</string>
+    <string name="read_more_text">Lire la suite</string>
+    <string name="see_all_button_label">Tout voir</string>
+    <string name="see_all_movies_label">Tous les films</string>
+    <string name="see_all_shows_label">Toutes les séries</string>
+    <string name="movie_details_production_country_title">Pays de production</string>
+    <string name="movie_details_release_date_label">Date de sortie</string>
+    <string name="show_details_duration_label">Durée</string>
+    <plurals name="seasons">
+        <item quantity="one">%1$d saison</item>
+        <item quantity="many">%1$d saisons</item>
+        <item quantity="other">%1$d saisons</item>
+    </plurals>
+    <plurals name="episodes">
+        <item quantity="one">%1$d épisode</item>
+        <item quantity="many">%1$d épisodes</item>
+        <item quantity="other">%1$d épisodes</item>
+    </plurals>
+    <string name="show_details_first_air_date_label">Première diffusion</string>
+    <string name="show_details_last_air_date_label">Dernière diffusion</string>
+    <string name="movie_details_genres_label">Genres</string>
+    <string name="movie_details_runtime_label">Durée</string>
+    <string name="movie_details_director_label">Réalisation</string>
+    <string name="show_details_created_by_label">Création</string>
+    <string name="content_details_status_label">Statut</string>
+    <string name="content_status_released">Sorti</string>
+    <string name="content_status_in_production">En production</string>
+    <string name="content_status_post_production">Post-production</string>
+    <string name="content_status_planned">Prévu</string>
+    <string name="content_status_rumored">Rumeur</string>
+    <string name="content_status_canceled">Annulé</string>
+    <string name="content_status_returning_series">En cours</string>
+    <string name="content_status_ended">Terminé</string>
+    <string name="content_status_pilot">Pilote</string>
+    <string name="movie_details_budget_label">Budget</string>
+    <string name="movie_details_revenue_label">Recettes</string>
+    <string name="content_details_stream_label">Streaming</string>
+    <string name="movie_details_cast_label">Distribution</string>
+    <string name="person_details_born_label">Naissance</string>
+    <string name="person_details_born_in_label">Lieu de naissance</string>
+    <string name="person_details_death_label">Décès</string>
+    <string name="january">janvier</string>
+    <string name="february">février</string>
+    <string name="march">mars</string>
+    <string name="april">avril</string>
+    <string name="may">mai</string>
+    <string name="june">juin</string>
+    <string name="july">juillet</string>
+    <string name="august">août</string>
+    <string name="september">septembre</string>
+    <string name="october">octobre</string>
+    <string name="november">novembre</string>
+    <string name="december">décembre</string>
+    <string name="full_date">%2$d %1$s %3$s</string>
+    <string name="runtime_hours_minutes">%1$d\u00a0h %2$d\u00a0min</string>
+    <string name="runtime_hours">%1$d\u00a0h</string>
+    <string name="runtime_minutes">%1$d\u00a0min</string>
+    <string name="manage_other_lists_popup_menu">Gérer les autres listes</string>
+    <string name="manage_other_lists_header">Ajouter ou retirer des listes</string>
+
+    <!-- Common -->
+    <string name="generic_error_message">Désolé, une erreur est survenue…</string>
+    <string name="try_again_button">Réessayer</string>
+    <string name="snackbar_item_added_in_list">Ajouté à «\u00a0%1$s\u00a0»</string>
+    <string name="snackbar_item_removed_from_list">Retiré de «\u00a0%1$s\u00a0»</string>
+    <string name="snackbar_items_removed_from_list">%1$d titres retirés de «\u00a0%2$s\u00a0»</string>
+    <string name="snackbar_item_moved_to_list">Déplacé vers «\u00a0%1$s\u00a0»</string>
+    <string name="snackbar_undo_text">Annuler</string>
+    <string name="undefined_ratings">N/D</string>
+    <string name="rating_bottom_sheet_header">Notez ce contenu</string>
+    <string name="rating_bottom_sheet_save_button">Enregistrer la note</string>
+    <string name="personal_ratings_add_rating">Ajouter une note</string>
+    <string name="personal_ratings_clear">Effacer la note</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title_prefix">Bienvenue sur</string>
+    <string name="onboarding_welcome_title_app">CineTracker</string>
+    <string name="onboarding_welcome_desc">Votre suivi personnel de films et de séries.</string>
+    <string name="onboarding_discover_title">Découvrez films\net séries</string>
+    <string name="onboarding_discover_desc">Parcourez les tendances, cherchez par titre et trouvez votre prochain coup de cœur.</string>
+    <string name="onboarding_lists_title">Organisez\nvos listes</string>
+    <string name="onboarding_lists_desc">Créez vos propres listes, suivez ce que vous avez vu et planifiez la suite.</string>
+    <string name="onboarding_next">Suivant</string>
+    <string name="onboarding_create_new_list">Créer une\nliste</string>
+    <string name="onboarding_build_collection">Créez votre collection</string>
+
+    <!-- Details Onboarding Overlay -->
+    <string name="details_overlay_title_movie">Ce film vous a plu\u00a0?</string>
+    <string name="details_overlay_title_show">Cette série vous a plu\u00a0?</string>
+    <string name="details_overlay_subtitle">Pensez à l'ajouter à votre liste\u00a0!</string>
+    <string name="details_overlay_cta">Compris</string>
+
+    <!-- Add to List Bottom Sheet -->
+    <string name="add_to_list_sheet_title">Enregistrer dans une liste\u00a0?</string>
+    <string name="add_to_list_no_thanks">Non, merci</string>
+
+    <!-- Engagement Notification Messages - Friday -->
+    <string name="notif_friday_1">Soirée ciné en vue\u00a0! Que regardez-vous ce week-end\u00a0?</string>
+    <string name="notif_friday_2">C'est le week-end\u00a0! Le moment idéal pour avancer dans votre liste</string>
+    <string name="notif_friday_3">C'est vendredi\u00a0! Des films ou des séries au programme\u00a0?</string>
+
+    <!-- Engagement Notification Messages - Sunday -->
+    <string name="notif_sunday_1">Vous avez vu quelque chose de bien ce week-end\u00a0? N'oubliez pas de l'ajouter à vos titres vus\u00a0!</string>
+    <string name="notif_sunday_2">Le week-end se termine — notez ce que vous avez vu avant d'oublier\u00a0!</string>
+    <string name="notif_sunday_3">Comment s'est passé votre week-end ciné\u00a0? Mettez à jour vos titres vus\u00a0!</string>
+
+    <!-- Notification Channel -->
+    <string name="engagement_reminders_channel_name">Rappels</string>
+
+    <!-- Notification Dialog -->
+    <string name="notif_dialog_title">Restez à jour</string>
+    <string name="notif_dialog_description">Recevez des rappels hebdomadaires pour mettre à jour vos listes «\u00a0À voir\u00a0» et «\u00a0Déjà vus\u00a0».</string>
+    <string name="notif_dialog_enable">Activer les rappels</string>
+    <string name="notif_dialog_skip">Pas maintenant</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Réglages</string>
+    <string name="settings_app_language">Langue de l'application</string>
+    <string name="settings_region">Région</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_language_picker_title">Langue de l'application</string>
+    <string name="settings_region_picker_title">Région</string>
+    <string name="settings_avatar_picker_title">Choisir un avatar</string>
+    <string name="avatar_category_critters">Animaux</string>
+    <string name="avatar_category_heroes">Héros</string>
+    <string name="avatar_category_heroines">Héroïnes</string>
+    <string name="settings_version">Version</string>
+
+    <!-- Auth -->
+    <string name="auth_or_divider">ou</string>
+    <string name="auth_sign_in_title">Connexion</string>
+    <string name="auth_sign_in_subtitle">Suivez chaque film et chaque série que vous regardez</string>
+    <string name="auth_continue_google">Continuer avec Google</string>
+    <string name="auth_continue_email">Continuer avec un e-mail</string>
+    <string name="auth_continue_without_account">Continuer sans compte</string>
+    <string name="auth_create_account">Créer un compte</string>
+    <string name="auth_sign_in">Se connecter</string>
+    <string name="auth_name_hint">Nom</string>
+    <string name="auth_email_hint">E-mail</string>
+    <string name="auth_password_hint">Mot de passe</string>
+    <string name="auth_already_have_account">Déjà un compte\u00a0? Se connecter</string>
+    <string name="auth_no_account">Pas de compte\u00a0? Créez-en un</string>
+    <string name="auth_forgot_password">Mot de passe oublié\u00a0?</string>
+    <string name="auth_reset_email_sent">E-mail de réinitialisation envoyé</string>
+    <string name="auth_reset_email_sent_detail">Vérifiez votre boîte de réception et vos courriers indésirables. Ouvrez le lien sur cet appareil pour réinitialiser votre mot de passe.</string>
+    <string name="auth_reset_password_title">Réinitialiser le mot de passe</string>
+    <string name="auth_reset_password_subtitle">Saisissez votre e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.</string>
+    <string name="auth_send_reset_link">Envoyer le lien</string>
+    <string name="auth_error_reset_password">Impossible d'envoyer l'e-mail de réinitialisation. Veuillez réessayer.</string>
+    <string name="auth_back_to_sign_in">Retour à la connexion</string>
+    <string name="auth_new_password_title">Nouveau mot de passe</string>
+    <string name="auth_new_password_subtitle">Saisissez votre nouveau mot de passe ci-dessous.</string>
+    <string name="auth_new_password_hint">Nouveau mot de passe</string>
+    <string name="auth_confirm_password_hint">Confirmer le mot de passe</string>
+    <string name="auth_save_password">Enregistrer</string>
+    <string name="auth_password_updated">Mot de passe mis à jour</string>
+    <string name="auth_error_passwords_dont_match">Les mots de passe ne correspondent pas.</string>
+    <string name="auth_error_update_password">Impossible de mettre à jour le mot de passe. Veuillez réessayer.</string>
+    <string name="auth_error_invalid_email">Veuillez saisir une adresse e-mail valide.</string>
+    <string name="auth_error_password_too_short">Le mot de passe doit contenir au moins 6 caractères.</string>
+    <string name="auth_error_email_already_registered">Un compte existe déjà avec cet e-mail.</string>
+    <string name="auth_error_incorrect_credentials">E-mail ou mot de passe incorrect.</string>
+    <string name="auth_error_email_not_confirmed">Consultez vos e-mails pour trouver le lien de vérification.</string>
+    <string name="auth_error_generic_sign_up">Impossible de créer le compte. Veuillez réessayer.</string>
+    <string name="auth_error_generic_sign_in">Impossible de se connecter. Veuillez réessayer.</string>
+    <string name="settings_sign_in">Se connecter / Créer un compte</string>
+    <string name="settings_sign_out">Se déconnecter</string>
+    <string name="settings_delete_account">Supprimer le compte</string>
+    <string name="settings_sign_out_confirm">Vous déconnecter de votre compte\u00a0?</string>
+    <string name="settings_delete_confirm">Supprimer votre compte\u00a0? Vos données dans le cloud seront effacées.</string>
+    <string name="dialog_cancel">Annuler</string>
+    <string name="dialog_keep">Garder</string>
+    <string name="dialog_remove">Retirer</string>
+    <string name="dialog_delete">Supprimer</string>
+
+    <!-- Account Announcement -->
+    <string name="announcement_tag">Stockage sécurisé</string>
+    <string name="announcement_title">Vos listes,</string>
+    <string name="announcement_title_accent">préservées.</string>
+    <string name="announcement_body">Enregistrez vos listes et vos notes en toute sécurité dans le cloud. Vos collections seront transférées automatiquement\u00a0: vous ne perdrez jamais rien.</string>
+    <string name="announcement_maybe_later">Plus tard</string>
+
+    <string name="sync_backup_failed">Impossible de sauvegarder vos listes.</string>
+    <string name="sync_sign_in_again">Reconnectez-vous pour continuer à sauvegarder vos listes.</string>
+
+</resources>

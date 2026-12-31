@@ -31,11 +31,7 @@ class SettingsInteractor(
         if (locale in supportedLanguageTags) return locale
 
         val language = PlatformUtils.getUserLanguage()
-        return when (language) {
-            "pt" -> "pt-BR"
-            "es" -> "es-ES"
-            else -> "en-US"
-        }
+        return supportedLanguageTags.firstOrNull { it.substringBefore("-") == language } ?: DEFAULT_LANGUAGE_TAG
     }
 
     fun setAppLanguage(languageTag: String) {
@@ -95,10 +91,19 @@ class SettingsInteractor(
     }
 
     companion object {
+        private const val DEFAULT_LANGUAGE_TAG = "en-US"
+
         private val SUPPORTED_LANGUAGES = listOf(
-            LanguageItem("en-US", "English"),
+            LanguageItem(DEFAULT_LANGUAGE_TAG, "English"),
             LanguageItem("es-ES", "Espa\u00f1ol"),
-            LanguageItem("pt-BR", "Portugu\u00eas")
+            LanguageItem("pt-BR", "Portugu\u00eas"),
+            LanguageItem("fr-FR", "Fran\u00e7ais"),
+            LanguageItem("de-DE", "Deutsch"),
+            LanguageItem("it-IT", "Italiano"),
+            LanguageItem("ja-JP", "日本語"),
+            LanguageItem("ko-KR", "한국어"),
+            LanguageItem("zh-CN", "简体中文"),
+            LanguageItem("ru-RU", "Русский")
         )
 
         private val supportedLanguageTags = SUPPORTED_LANGUAGES.map { it.tag }.toSet()

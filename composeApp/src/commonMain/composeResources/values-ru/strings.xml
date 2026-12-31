@@ -1,0 +1,304 @@
+<resources>
+    <string name="app_name">CineTracker</string>
+
+    <!-- Main Navigation -->
+    <string name="main_nav_home">Главная</string>
+    <string name="main_nav_browse">Обзор</string>
+    <string name="main_nav_watchlist">Списки</string>
+    <string name="main_nav_search">Поиск</string>
+    <string name="main_nav_account">Аккаунт</string>
+
+    <!-- Home screen -->
+    <string name="see_details_button_text">Подробнее</string>
+    <string name="trending_today_header">В тренде сегодня</string>
+    <string name="home_my_watchlist_header">Посмотреть</string>
+    <string name="carousel_see_all_button">Показать все</string>
+    <string name="watchlist_carousel_empty_message">Что-то понравилось? Сохраняйте всё, что вас заинтересовало, в список «Посмотреть».</string>
+    <string name="person_featured_card_role_header">Профессия</string>
+    <string name="person_featured_card_known_for_header">Известные работы</string>
+    <string name="coming_soon_header">Скоро</string>
+    <string name="home_bottom_screen_message">Похоже, здесь вы уже всё посмотрели!</string>
+    <string name="home_discover_more_button">Найти ещё</string>
+    <string name="app_logo_image_description">Логотип приложения CineTracker</string>
+    <string name="home_my_list">Мой список</string>
+    <string name="home_in_my_list">В списке</string>
+
+    <!-- Browse screen -->
+    <string name="movies_tab">Фильмы</string>
+    <string name="shows_tab">Сериалы</string>
+    <string name="sort_by_header">Сортировка</string>
+    <string name="filter_by_header">Фильтр</string>
+    <string name="now_playing">Сейчас в кино</string>
+    <string name="upcoming_movies">Скоро в кино</string>
+    <string name="popular_movies">Популярные</string>
+    <string name="top_rated_movies">С высоким рейтингом</string>
+    <string name="show_airing_today">Сегодня в эфире</string>
+    <string name="show_popular">Популярные</string>
+    <string name="show_top_rated">С высоким рейтингом</string>
+    <string name="show_on_the_air">В эфире</string>
+
+    <!-- Watchlist screen -->
+    <string name="watchlist_tab">Посмотреть</string>
+    <string name="watched_tab">Просмотрено</string>
+    <string name="all_tag">Все</string>
+    <string name="movie_tag">Фильм</string>
+    <string name="movie_only_tag">Только фильмы</string>
+    <string name="show_tag">Сериал</string>
+    <string name="show_only_tag">Только сериалы</string>
+    <string name="remove_option_popup_menu">Удалить из «%1$s»</string>
+    <string name="move_to_list_option_popup_menu">Переместить в «%1$s»</string>
+    <string name="add_option_popup_menu">Добавить в «%1$s»</string>
+    <string name="watchlist_sort_button">Только: %1$s</string>
+    <string name="empty_list_header">Список пуст</string>
+    <string name="empty_list_message">Найдите фильм или сериал, чтобы добавить его в этот список.</string>
+    <string name="empty_movie_list_message">Найдите фильм, чтобы добавить его в этот список.</string>
+    <string name="empty_show_list_message">Найдите сериал, чтобы добавить его в этот список.</string>
+    <string name="add_new_tab_description">Кнопка создания списка</string>
+    <string name="create_new_list_header">Новый список</string>
+    <string name="create_new_list_placeholder">НАЗВАНИЕ СПИСКА</string>
+    <string name="create_new_list_button">Создать</string>
+    <string name="rename_list">Переименовать список</string>
+    <string name="save_list_button">Сохранить</string>
+    <string name="edit_list">Изменить список</string>
+    <string name="drag_to_reorder">Перетащите для сортировки</string>
+    <plurals name="title_count">
+        <item quantity="one">%1$d название</item>
+        <item quantity="few">%1$d названия</item>
+        <item quantity="many">%1$d названий</item>
+        <item quantity="other">%1$d названия</item>
+    </plurals>
+    <plurals name="movie_count">
+        <item quantity="one">%1$d фильм</item>
+        <item quantity="few">%1$d фильма</item>
+        <item quantity="many">%1$d фильмов</item>
+        <item quantity="other">%1$d фильма</item>
+    </plurals>
+    <plurals name="show_count">
+        <item quantity="one">%1$d сериал</item>
+        <item quantity="few">%1$d сериала</item>
+        <item quantity="many">%1$d сериалов</item>
+        <item quantity="other">%1$d сериала</item>
+    </plurals>
+    <string name="edit_list_description">Изменить «%1$s»</string>
+    <string name="card_options_description">Действия: «%1$s»</string>
+    <string name="delete_list_menu_item">Удалить список</string>
+    <string name="list_name_already_exists">Список с таким названием уже есть</string>
+    <string name="move_to_top">Переместить в начало</string>
+    <string name="move_up">Переместить выше</string>
+    <string name="move_down">Переместить ниже</string>
+    <string name="move_to_bottom">Переместить в конец</string>
+    <string name="move_title">Переместить «%1$s»</string>
+    <string name="watchlist_sort_my_order">Мой порядок</string>
+    <string name="watchlist_sort_recently_added">Недавно добавленные</string>
+    <string name="move_to_other_list_item">Переместить в другой список</string>
+    <string name="move_to_other_list_header">Переместить в</string>
+    <string name="delete_list_display_title">Удалить список</string>
+    <string name="delete_list_display_body">Удалить этот список? Это действие нельзя отменить.</string>
+    <string name="delete_list_display_confirm_btn">Удалить список</string>
+    <string name="delete_list_display_dismiss_btn">Отмена</string>
+    <string name="watchlist_sort_public_rating">Общий рейтинг</string>
+    <string name="watchlist_sort_personal_rating">Моя оценка</string>
+    <string name="watchlist_sort_options_header">Фильтр и сортировка</string>
+
+    <!-- Search screen -->
+    <string name="search_bar_placeholder">Фильмы, сериалы, люди…</string>
+    <string name="search_top_results_tab">Лучшие результаты</string>
+    <string name="search_movies_tab">Фильмы</string>
+    <string name="search_shows_tab">Сериалы</string>
+    <string name="search_person_tab">Люди</string>
+    <string name="search_error_title_message">Увы… Ничего не найдено :(</string>
+    <string name="search_error_description_message">Попробуйте найти другой фильм, сериал или человека.</string>
+
+    <!-- Details screen -->
+    <string name="back_arrow_description">Назад</string>
+    <string name="more_options_videos">Видео</string>
+    <string name="more_options_similar">Рекомендации</string>
+    <string name="images_tab">Изображения</string>
+    <string name="unknown">Неизвестно</string>
+    <string name="read_more_text">Читать далее</string>
+    <string name="see_all_button_label">Показать все</string>
+    <string name="see_all_movies_label">Все фильмы</string>
+    <string name="see_all_shows_label">Все сериалы</string>
+    <string name="movie_details_production_country_title">Страна производства</string>
+    <string name="movie_details_release_date_label">Дата выхода</string>
+    <string name="show_details_duration_label">Продолжительность</string>
+    <plurals name="seasons">
+        <item quantity="one">%1$d сезон</item>
+        <item quantity="few">%1$d сезона</item>
+        <item quantity="many">%1$d сезонов</item>
+        <item quantity="other">%1$d сезона</item>
+    </plurals>
+    <plurals name="episodes">
+        <item quantity="one">%1$d серия</item>
+        <item quantity="few">%1$d серии</item>
+        <item quantity="many">%1$d серий</item>
+        <item quantity="other">%1$d серии</item>
+    </plurals>
+    <string name="show_details_first_air_date_label">Дата премьеры</string>
+    <string name="show_details_last_air_date_label">Дата последнего эфира</string>
+    <string name="movie_details_genres_label">Жанры</string>
+    <string name="movie_details_runtime_label">Длительность</string>
+    <string name="movie_details_director_label">Режиссёр</string>
+    <string name="show_details_created_by_label">Создатели</string>
+    <string name="content_details_status_label">Статус</string>
+    <string name="content_status_released">Вышел</string>
+    <string name="content_status_in_production">В производстве</string>
+    <string name="content_status_post_production">Постпродакшн</string>
+    <string name="content_status_planned">Запланирован</string>
+    <string name="content_status_rumored">По слухам</string>
+    <string name="content_status_canceled">Отменён</string>
+    <string name="content_status_returning_series">Продолжается</string>
+    <string name="content_status_ended">Завершён</string>
+    <string name="content_status_pilot">Пилот</string>
+    <string name="movie_details_budget_label">Бюджет</string>
+    <string name="movie_details_revenue_label">Сборы</string>
+    <string name="content_details_stream_label">Где смотреть</string>
+    <string name="movie_details_cast_label">В ролях</string>
+    <string name="person_details_born_label">Дата рождения</string>
+    <string name="person_details_born_in_label">Место рождения</string>
+    <string name="person_details_death_label">Дата смерти</string>
+    <string name="january">января</string>
+    <string name="february">февраля</string>
+    <string name="march">марта</string>
+    <string name="april">апреля</string>
+    <string name="may">мая</string>
+    <string name="june">июня</string>
+    <string name="july">июля</string>
+    <string name="august">августа</string>
+    <string name="september">сентября</string>
+    <string name="october">октября</string>
+    <string name="november">ноября</string>
+    <string name="december">декабря</string>
+    <string name="full_date">%2$d %1$s %3$s\u00a0г.</string>
+    <string name="runtime_hours_minutes">%1$d\u00a0ч %2$d\u00a0мин</string>
+    <string name="runtime_hours">%1$d\u00a0ч</string>
+    <string name="runtime_minutes">%1$d\u00a0мин</string>
+    <string name="manage_other_lists_popup_menu">Управлять другими списками</string>
+    <string name="manage_other_lists_header">Добавить в списки или удалить</string>
+
+    <!-- Common -->
+    <string name="generic_error_message">Что-то пошло не так…</string>
+    <string name="try_again_button">Повторить</string>
+    <string name="snackbar_item_added_in_list">Добавлено в «%1$s»</string>
+    <string name="snackbar_item_removed_from_list">Удалено из «%1$s»</string>
+    <string name="snackbar_items_removed_from_list">Удалено из «%2$s»: %1$d</string>
+    <string name="snackbar_item_moved_to_list">Перемещено в «%1$s»</string>
+    <string name="snackbar_undo_text">Отменить</string>
+    <string name="undefined_ratings">Н/Д</string>
+    <string name="rating_bottom_sheet_header">Оцените</string>
+    <string name="rating_bottom_sheet_save_button">Сохранить оценку</string>
+    <string name="personal_ratings_add_rating">Поставить оценку</string>
+    <string name="personal_ratings_clear">Удалить оценку</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title_prefix">Добро пожаловать в</string>
+    <string name="onboarding_welcome_title_app">CineTracker</string>
+    <string name="onboarding_welcome_desc">Ваш личный трекер фильмов и сериалов.</string>
+    <string name="onboarding_discover_title">Открывайте фильмы\nи сериалы</string>
+    <string name="onboarding_discover_desc">Смотрите, что в тренде, ищите по названию и находите новое любимое кино.</string>
+    <string name="onboarding_lists_title">Наведите порядок\nв списках</string>
+    <string name="onboarding_lists_desc">Создавайте свои списки, отмечайте просмотренное и планируйте, что смотреть дальше.</string>
+    <string name="onboarding_next">Далее</string>
+    <string name="onboarding_create_new_list">Создать\nсписок</string>
+    <string name="onboarding_build_collection">Соберите коллекцию</string>
+
+    <!-- Details Onboarding Overlay -->
+    <string name="details_overlay_title_movie">Понравился фильм?</string>
+    <string name="details_overlay_title_show">Понравился сериал?</string>
+    <string name="details_overlay_subtitle">Добавьте его в свой список!</string>
+    <string name="details_overlay_cta">Понятно</string>
+
+    <!-- Add to List Bottom Sheet -->
+    <string name="add_to_list_sheet_title">Сохранить в список?</string>
+    <string name="add_to_list_no_thanks">Нет, спасибо</string>
+
+    <!-- Engagement Notification Messages - Friday -->
+    <string name="notif_friday_1">Впереди вечер кино! Что смотрите на выходных?</string>
+    <string name="notif_friday_2">Наконец-то выходные! Самое время заняться списком «Посмотреть»</string>
+    <string name="notif_friday_3">Ура, пятница! Уже выбрали фильм или сериал?</string>
+
+    <!-- Engagement Notification Messages - Sunday -->
+    <string name="notif_sunday_1">Посмотрели что-нибудь интересное на выходных? Не забудьте добавить в «Просмотрено»!</string>
+    <string name="notif_sunday_2">Выходные подходят к концу — отметьте просмотренное, пока не забыли!</string>
+    <string name="notif_sunday_3">Как прошли киновыходные? Обновите список «Просмотрено»!</string>
+
+    <!-- Notification Channel -->
+    <string name="engagement_reminders_channel_name">Напоминания</string>
+
+    <!-- Notification Dialog -->
+    <string name="notif_dialog_title">Будьте в курсе</string>
+    <string name="notif_dialog_description">Получайте еженедельные напоминания, чтобы обновлять списки «Посмотреть» и «Просмотрено».</string>
+    <string name="notif_dialog_enable">Включить напоминания</string>
+    <string name="notif_dialog_skip">Не сейчас</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_app_language">Язык приложения</string>
+    <string name="settings_region">Регион</string>
+    <string name="settings_notifications">Уведомления</string>
+    <string name="settings_language_picker_title">Язык приложения</string>
+    <string name="settings_region_picker_title">Регион</string>
+    <string name="settings_avatar_picker_title">Выберите аватар</string>
+    <string name="avatar_category_critters">Зверята</string>
+    <string name="avatar_category_heroes">Герои</string>
+    <string name="avatar_category_heroines">Героини</string>
+    <string name="settings_version">Версия</string>
+
+    <!-- Auth -->
+    <string name="auth_or_divider">или</string>
+    <string name="auth_sign_in_title">Вход</string>
+    <string name="auth_sign_in_subtitle">Отмечайте все фильмы и сериалы, которые смотрите</string>
+    <string name="auth_continue_google">Продолжить с Google</string>
+    <string name="auth_continue_email">Продолжить с эл. почтой</string>
+    <string name="auth_continue_without_account">Продолжить без аккаунта</string>
+    <string name="auth_create_account">Создать аккаунт</string>
+    <string name="auth_sign_in">Войти</string>
+    <string name="auth_name_hint">Имя</string>
+    <string name="auth_email_hint">Эл. почта</string>
+    <string name="auth_password_hint">Пароль</string>
+    <string name="auth_already_have_account">Уже есть аккаунт? Войти</string>
+    <string name="auth_no_account">Нет аккаунта? Создать</string>
+    <string name="auth_forgot_password">Забыли пароль?</string>
+    <string name="auth_reset_email_sent">Письмо для сброса пароля отправлено</string>
+    <string name="auth_reset_email_sent_detail">Проверьте папки «Входящие» и «Спам». Откройте ссылку на этом устройстве, чтобы сбросить пароль.</string>
+    <string name="auth_reset_password_title">Сброс пароля</string>
+    <string name="auth_reset_password_subtitle">Введите адрес эл. почты, и мы отправим ссылку для сброса пароля.</string>
+    <string name="auth_send_reset_link">Отправить ссылку</string>
+    <string name="auth_error_reset_password">Не удалось отправить письмо для сброса пароля. Попробуйте ещё раз.</string>
+    <string name="auth_back_to_sign_in">Вернуться ко входу</string>
+    <string name="auth_new_password_title">Новый пароль</string>
+    <string name="auth_new_password_subtitle">Введите новый пароль ниже.</string>
+    <string name="auth_new_password_hint">Новый пароль</string>
+    <string name="auth_confirm_password_hint">Подтвердите пароль</string>
+    <string name="auth_save_password">Сохранить пароль</string>
+    <string name="auth_password_updated">Пароль обновлён</string>
+    <string name="auth_error_passwords_dont_match">Пароли не совпадают.</string>
+    <string name="auth_error_update_password">Не удалось обновить пароль. Попробуйте ещё раз.</string>
+    <string name="auth_error_invalid_email">Введите действительный адрес эл. почты.</string>
+    <string name="auth_error_password_too_short">Пароль должен содержать не менее 6 символов.</string>
+    <string name="auth_error_email_already_registered">Аккаунт с этим адресом эл. почты уже существует.</string>
+    <string name="auth_error_incorrect_credentials">Неверный адрес эл. почты или пароль.</string>
+    <string name="auth_error_email_not_confirmed">Проверьте почту: мы отправили ссылку для подтверждения.</string>
+    <string name="auth_error_generic_sign_up">Не удалось создать аккаунт. Попробуйте ещё раз.</string>
+    <string name="auth_error_generic_sign_in">Не удалось войти. Попробуйте ещё раз.</string>
+    <string name="settings_sign_in">Войти / Создать аккаунт</string>
+    <string name="settings_sign_out">Выйти</string>
+    <string name="settings_delete_account">Удалить аккаунт</string>
+    <string name="settings_sign_out_confirm">Выйти из аккаунта?</string>
+    <string name="settings_delete_confirm">Удалить аккаунт? Ваши данные в облаке будут удалены.</string>
+    <string name="dialog_cancel">Отмена</string>
+    <string name="dialog_keep">Оставить</string>
+    <string name="dialog_remove">Удалить</string>
+    <string name="dialog_delete">Удалить</string>
+
+    <!-- Account Announcement -->
+    <string name="announcement_tag">Надёжное хранение</string>
+    <string name="announcement_title">Ваши списки</string>
+    <string name="announcement_title_accent">под защитой.</string>
+    <string name="announcement_body">Надёжно храните свои списки и оценки в облаке. Коллекции перенесутся автоматически, и ничего не потеряется.</string>
+    <string name="announcement_maybe_later">Позже</string>
+
+    <string name="sync_backup_failed">Не удалось создать резервную копию списков.</string>
+    <string name="sync_sign_in_again">Войдите снова, чтобы продолжить резервное копирование списков.</string>
+
+</resources>

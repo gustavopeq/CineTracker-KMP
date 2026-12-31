@@ -244,9 +244,9 @@
 4. Picker save (`setAppLanguage`/`setAppRegion`) emits `settingsChanged` → SettingsViewModel auto-refreshes
 
 ### Special Behaviors
-- **Language fallback chain:** stored value → device locale (if supported) → language family mapping (`pt` → `pt-BR`, `es` → `es-ES`) → `en-US`
+- **Language fallback chain:** stored value → device locale (if supported) → supported tag of the same language (`pt-PT` → `pt-BR`, `fr-CA` → `fr-FR`, any `zh` → `zh-CN`) → `en-US`
 - **Region fallback chain:** stored value → device country (if in supported list) → `US`
-- **Supported languages:** en-US, es-ES, pt-BR (3 languages)
+- **Supported languages:** en-US, es-ES, pt-BR, fr-FR, de-DE, it-IT, ja-JP, ko-KR, zh-CN (Simplified), ru-RU (10 languages). A new language needs a `LanguageItem` in `SettingsInteractor`, a `values-xx/strings.xml` and an entry in `res/xml/locales_config.xml`; `LocaleResourcesTest` checks that they match
 - **Supported regions:** 40 country codes across Americas, Europe, Asia, Africa
 - **Notification toggle:** Enabling requests runtime permission; granted → schedules reminders, denied → no-op
 - **Settings change emission:** `settingsChanged` only emits when the value actually changes, preventing no-op refresh cycles

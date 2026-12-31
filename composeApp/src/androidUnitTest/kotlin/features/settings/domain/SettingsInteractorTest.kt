@@ -96,12 +96,45 @@ class SettingsInteractorTest {
     @Test
     fun `getAppLanguage falls back to en-US for unsupported language`() {
         every { settingsRepository.getAppLanguage() } returns null
-        every { PlatformUtils.getLocale() } returns "fr-FR"
-        every { PlatformUtils.getUserLanguage() } returns "fr"
+        every { PlatformUtils.getLocale() } returns "nl-NL"
+        every { PlatformUtils.getUserLanguage() } returns "nl"
 
         val result = interactor.getAppLanguage()
 
         assertEquals("en-US", result)
+    }
+
+    @Test
+    fun `getAppLanguage maps every device locale of a supported language to its tag`() {
+        every { settingsRepository.getAppLanguage() } returns null
+        val expectedTags = mapOf(
+            "fr-CA" to "fr-FR",
+            "de-AT" to "de-DE",
+            "it-CH" to "it-IT",
+            "ja-US" to "ja-JP",
+            "ko-US" to "ko-KR",
+            "ru-KZ" to "ru-RU",
+            "zh-Hans-CN" to "zh-CN",
+            "zh-Hans-US" to "zh-CN",
+            "zh-TW" to "zh-CN",
+            "en-GB" to "en-US"
+        )
+
+        expectedTags.forEach { (deviceLocale, expectedTag) ->
+            every { PlatformUtils.getLocale() } returns deviceLocale
+            every { PlatformUtils.getUserLanguage() } returns deviceLocale.substringBefore("-")
+
+            assertEquals(expectedTag, interactor.getAppLanguage(), deviceLocale)
+        }
+    }
+
+    @Test
+    fun `getAppLanguage keeps the saved language when the device uses a new one`() {
+        every { settingsRepository.getAppLanguage() } returns "en-US"
+        every { PlatformUtils.getLocale() } returns "fr-FR"
+        every { PlatformUtils.getUserLanguage() } returns "fr"
+
+        assertEquals("en-US", interactor.getAppLanguage())
     }
 
     // endregion
@@ -229,10 +262,24 @@ class SettingsInteractorTest {
     // region getSupportedLanguages
 
     @Test
-    fun `getSupportedLanguages returns 3 entries`() {
+    fun `getSupportedLanguages returns each language once with its own name`() {
+        val expected = mapOf(
+            "en-US" to "English",
+            "es-ES" to "Espa\u00f1ol",
+            "pt-BR" to "Portugu\u00eas",
+            "fr-FR" to "Fran\u00e7ais",
+            "de-DE" to "Deutsch",
+            "it-IT" to "Italiano",
+            "ja-JP" to "日本語",
+            "ko-KR" to "한국어",
+            "zh-CN" to "简体中文",
+            "ru-RU" to "Русский"
+        )
+
         val languages = interactor.getSupportedLanguages()
 
-        assertEquals(3, languages.size)
+        assertEquals(expected.size, languages.size)
+        assertEquals(expected, languages.associate { it.tag to it.displayName })
     }
 
     @Test

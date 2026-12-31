@@ -45,7 +45,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## String Resource Rules
 
 - **Never hardcode user-facing strings in code.** All strings must be defined in `composeResources/values/strings.xml`.
-- **Every new string added to `strings.xml` must also be added to all locale files:** `values-es-rES/strings.xml` (Spanish - Spain), `values-es-rMX/strings.xml` (Spanish - Mexico), and `values-pt/strings.xml` (Portuguese - Brazil). Provide best-effort translations for each.
+- **Every new string added to `strings.xml` must also be added to all locale files:** `values-es-rES/strings.xml` (Spanish - Spain), `values-es-rMX/strings.xml` (Spanish - Mexico), `values-pt/strings.xml` (Portuguese - Brazil), `values-fr/strings.xml` (French), `values-de/strings.xml` (German), `values-it/strings.xml` (Italian), `values-ja/strings.xml` (Japanese), `values-ko/strings.xml` (Korean), `values-zh/strings.xml` (Simplified Chinese), and `values-ru/strings.xml` (Russian). Provide best-effort translations for each.
 - **Never use backslash escapes for apostrophes** (`\'`) in Compose Resources string XML files. Compose Resources renders the backslash literally. Use the plain apostrophe character (`'`) directly.
 
 ## Formatting Rules
@@ -133,7 +133,14 @@ CineTracker-KMP/
 │   │   │       ├── strings.xml
 │   │   │       ├── values-es-rES/strings.xml
 │   │   │       ├── values-es-rMX/strings.xml
-│   │   │       └── values-pt/strings.xml
+│   │   │       ├── values-pt/strings.xml
+│   │   │       ├── values-fr/strings.xml
+│   │   │       ├── values-de/strings.xml
+│   │   │       ├── values-it/strings.xml
+│   │   │       ├── values-ja/strings.xml
+│   │   │       ├── values-ko/strings.xml
+│   │   │       ├── values-zh/strings.xml
+│   │   │       └── values-ru/strings.xml
 │   │   │
 │   │   └── kotlin/
 │   │       ├── MainAppView.kt
@@ -578,6 +585,7 @@ CineTracker-KMP/
 │   │   │   │   └── MainViewModelTest.kt
 │   │   │   └── util/
 │   │   │       ├── EngagementMessagesTest.kt
+│   │   │       ├── LocaleResourcesTest.kt       # Every language has the same texts, placeholders and plural forms
 │   │   │       └── TestFixtures.kt              # Shared test helpers (flows, entities, responses)
 │   │   ├── database/
 │   │   │   ├── backfill/

@@ -164,6 +164,10 @@
     <string name="october">Octubre</string>
     <string name="november">Noviembre</string>
     <string name="december">Diciembre</string>
+    <string name="full_date">%1$s %2$d, %3$s</string>
+    <string name="runtime_hours_minutes">%1$dh %2$dm</string>
+    <string name="runtime_hours">%1$dh</string>
+    <string name="runtime_minutes">%1$dm</string>
     <string name="manage_other_lists_popup_menu">Administrar otras listas</string>
     <string name="manage_other_lists_header">Agregar o Quitar de las listas</string>
 
