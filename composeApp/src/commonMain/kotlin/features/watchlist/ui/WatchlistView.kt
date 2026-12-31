@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,6 +38,7 @@ import cinetracker_kmp.composeapp.generated.resources.empty_list_header
 import cinetracker_kmp.composeapp.generated.resources.empty_list_message
 import cinetracker_kmp.composeapp.generated.resources.empty_movie_list_message
 import cinetracker_kmp.composeapp.generated.resources.empty_show_list_message
+import cinetracker_kmp.composeapp.generated.resources.remove_option_popup_menu
 import cinetracker_kmp.composeapp.generated.resources.snackbar_item_moved_to_list
 import cinetracker_kmp.composeapp.generated.resources.snackbar_item_removed_from_list
 import cinetracker_kmp.composeapp.generated.resources.snackbar_items_removed_from_list
@@ -326,30 +328,43 @@ private fun WatchlistContentLazyList(
     moveItemToList: (Int, MediaType, Int) -> Unit,
     reorder: (List<GenericContent>) -> Unit
 ) {
-    val filteredItems = if (watchlistSort.mediaType != null) {
-        contentList.filter { it.mediaType == watchlistSort.mediaType }
-    } else {
-        contentList
-    }
+    val sortedItems = remember(contentList, watchlistSort) {
+        val filteredItems = if (watchlistSort.mediaType != null) {
+            contentList.filter { it.mediaType == watchlistSort.mediaType }
+        } else {
+            contentList
+        }
 
-    val sortedItems = when (watchlistSort.sortOption) {
-        WatchlistSortOption.RecentlyAdded -> filteredItems.sortedByDescending { it.addedAt }
-        WatchlistSortOption.PublicRating -> filteredItems.sortedByDescending { it.rating }
-        WatchlistSortOption.PersonalRating -> filteredItems.sortedByDescending { it.personalRating ?: 0f }
-        null -> filteredItems
+        when (watchlistSort.sortOption) {
+            WatchlistSortOption.RecentlyAdded -> filteredItems.sortedByDescending { it.addedAt }
+            WatchlistSortOption.PublicRating -> filteredItems.sortedByDescending { it.rating }
+            WatchlistSortOption.PersonalRating -> filteredItems.sortedByDescending { it.personalRating ?: 0f }
+            null -> filteredItems
+        }
     }
 
     val listState = rememberLazyListState()
     // The only row allowed to be swiped open. Starts over when the tab or the sort changes.
-    var activeRowKey by remember(selectedList, watchlistSort) { mutableStateOf<String?>(null) }
+    val activeRow = remember(selectedList, watchlistSort) { mutableStateOf<String?>(null) }
+    var activeRowKey by activeRow
 
-    // Also keyed on the row, to catch one that is swiped while the list is still moving.
-    LaunchedEffect(activeRowKey, listState.isScrollInProgress) {
-        if (listState.isScrollInProgress) activeRowKey = null
+    // Also watches the row, to catch one that is swiped while the list is still moving.
+    LaunchedEffect(activeRow, listState) {
+        snapshotFlow { activeRow.value.takeIf { listState.isScrollInProgress } }.collect {
+            if (it != null) activeRow.value = null
+        }
     }
 
     val drag = remember(listState) { DragReorderState(listState) }
-    val canDrag = canDragToReorder(watchlistSort, contentList, sortedItems)
+    val canDrag = remember(watchlistSort, contentList, sortedItems) {
+        canDragToReorder(watchlistSort, contentList, sortedItems)
+    }
+    val selectedTab = allLists.find { it.listId == selectedList }
+    val listName = selectedTab?.tabResId?.let { stringResource(resource = it) } ?: selectedTab?.tabName
+    val removeLabel = stringResource(
+        resource = Res.string.remove_option_popup_menu,
+        listName.orEmpty().capitalized()
+    )
     val currentItems by rememberUpdatedState(sortedItems)
     val currentReorder by rememberUpdatedState(reorder)
     val cardShape = CardDefaults.shape
@@ -422,6 +437,7 @@ private fun WatchlistContentLazyList(
                             mediaType = mediaInfo.mediaType,
                             selectedList = selectedList,
                             allLists = allLists,
+                            removeLabel = removeLabel,
                             isSwipeActive = activeRowKey == rowKey,
                             onSwipeActivate = { activeRowKey = rowKey },
                             onSwipeDeactivate = { if (activeRowKey == rowKey) activeRowKey = null },

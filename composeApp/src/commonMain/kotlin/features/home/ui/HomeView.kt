@@ -15,8 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -177,7 +177,7 @@ private fun HomeBody(
 ) {
     val homePosterUrl = BASE_ORIGINAL_IMAGE_URL + trendingMultiList[0].posterPath
     val featuredItem = trendingMultiList.firstOrNull()
-    val secondaryTrendingItems = trendingMultiList.drop(1)
+    val secondaryTrendingItems = remember(trendingMultiList) { trendingMultiList.drop(1) }
     val secondaryFeaturedItem = trendingMultiList.firstOrNull {
         val expectedMediaType = when (featuredItem?.mediaType) {
             MediaType.MOVIE -> it.mediaType == MediaType.SHOW
@@ -192,16 +192,9 @@ private fun HomeBody(
     val isInAnyList = featuredContentInListStatus.values.any { it }
 
     val scrollState = rememberLazyListState()
-    val showBackgroundImage = remember { mutableStateOf(true) }
-    val updateBackgroundImageState: (Boolean) -> Unit = {
-        showBackgroundImage.value = it
-    }
-
-    if (PlatformUtils.isIOS) {
-        LaunchedEffect(scrollState.firstVisibleItemScrollOffset) {
-            updateBackgroundImageState(
-                scrollState.firstVisibleItemScrollOffset < HOME_BACKGROUND_HIDE_OFFSET
-            )
+    val showBackgroundImage by remember {
+        derivedStateOf {
+            !PlatformUtils.isIOS || scrollState.firstVisibleItemScrollOffset < HOME_BACKGROUND_HIDE_OFFSET
         }
     }
 
@@ -211,7 +204,7 @@ private fun HomeBody(
         FeaturedBackgroundImage(
             imageUrl = homePosterUrl,
             posterHeight = posterHeight,
-            showBackgroundImage = showBackgroundImage.value
+            showBackgroundImage = showBackgroundImage
         )
 
         LazyColumn(

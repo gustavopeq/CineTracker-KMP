@@ -32,6 +32,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -45,6 +47,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DetailsInteractorTest {
 
     private val movieRepository: MovieRepository = mockk()
@@ -167,6 +170,23 @@ class DetailsInteractorTest {
         val result = interactor.getContentDetailsById(1, MediaType.MOVIE)
 
         assertTrue(result.detailsInfo.value?.streamProviders.isNullOrEmpty())
+    }
+
+    @Test
+    fun `getContentDetailsById loads details and streaming providers at the same time`() = runTest {
+        coEvery { movieRepository.getMovieDetailsById(1, any()) } coAnswers {
+            delay(100)
+            successFlow(fakeMovieResponse())
+        }
+        coEvery { movieRepository.getStreamingProviders(1) } coAnswers {
+            delay(100)
+            successFlow(fakeWatchProvidersResponse(countryCode = "US"))
+        }
+
+        val result = interactor.getContentDetailsById(1, MediaType.MOVIE)
+
+        assertEquals(100, testScheduler.currentTime)
+        assertTrue(result.detailsInfo.value?.streamProviders?.isNotEmpty() == true)
     }
 
     // ── getContentCastById ────────────────────────────────────────────────────

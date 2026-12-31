@@ -12,6 +12,8 @@ import features.home.events.HomeEvent
 import features.watchlist.domain.ListInteractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -58,6 +60,9 @@ class HomeViewModel(
     private val _showListBottomSheet: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val showListBottomSheet: StateFlow<Boolean> get() = _showListBottomSheet
 
+    private var loadJob: Job? = null
+    private var featuredStatusJob: Job? = null
+
     init {
         runBackfill()
         loadHomeScreen()
@@ -84,7 +89,8 @@ class HomeViewModel(
     }
 
     private fun loadHomeScreen() {
-        viewModelScope.launch {
+        if (loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
             _loadState.value = DataLoadStatus.Loading
             val homeState = homeInteractor.getTrendingMulti()
             if (homeState.isFailed()) {
@@ -95,8 +101,10 @@ class HomeViewModel(
             }
 
             loadFeaturedListStatus()
-            _trendingPerson.value = homeInteractor.getTrendingPerson()
-            _moviesComingSoon.value = homeInteractor.getMoviesComingSoon()
+            coroutineScope {
+                launch { _trendingPerson.value = homeInteractor.getTrendingPerson() }
+                launch { _moviesComingSoon.value = homeInteractor.getMoviesComingSoon() }
+            }
             _loadState.value = DataLoadStatus.Success
         }
     }
@@ -118,8 +126,9 @@ class HomeViewModel(
     }
 
     private fun loadFeaturedListStatus() {
+        featuredStatusJob?.cancel()
         val featured = _trendingMulti.value.firstOrNull() ?: return
-        viewModelScope.launch(Dispatchers.IO) {
+        featuredStatusJob = viewModelScope.launch(Dispatchers.IO) {
             listInteractor.verifyContentInLists(
                 contentId = featured.id,
                 mediaType = featured.mediaType

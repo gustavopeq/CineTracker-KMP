@@ -8,15 +8,19 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.appendEncodedPathSegments
 import io.ktor.http.formUrlEncodeTo
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import network.models.ApiError
 
 internal suspend inline fun <reified T> HttpClient.getResult(path: String): ApiResult<T> {
     return try {
-        this.get {
-            url {
-                appendEncodedPathSegments(path)
-            }
-        }.asResult()
+        withContext(Dispatchers.Default) {
+            this@getResult.get {
+                url {
+                    appendEncodedPathSegments(path)
+                }
+            }.asResult<T>()
+        }
     } catch (e: Exception) {
         return ApiResult.Error(
             data = ApiError(

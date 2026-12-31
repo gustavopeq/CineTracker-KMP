@@ -23,8 +23,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -166,6 +168,36 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         coVerify(atLeast = 2) { homeInteractor.getTrendingMulti() }
+    }
+
+    @Test
+    fun `LoadHome event while the first load is running does not load again`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(HomeEvent.LoadHome)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { homeInteractor.getTrendingMulti() }
+        coVerify(exactly = 1) { homeInteractor.getTrendingPerson() }
+        coVerify(exactly = 1) { homeInteractor.getMoviesComingSoon() }
+        assertEquals(DataLoadStatus.Success, viewModel.loadState.value)
+    }
+
+    @Test
+    fun `trending person and coming soon load at the same time`() = runTest {
+        coEvery { homeInteractor.getTrendingPerson() } coAnswers {
+            delay(100)
+            emptyList()
+        }
+        coEvery { homeInteractor.getMoviesComingSoon() } coAnswers {
+            delay(100)
+            emptyList()
+        }
+
+        val viewModel = createViewModel()
+        advanceTimeBy(101)
+
+        assertEquals(DataLoadStatus.Success, viewModel.loadState.value)
     }
 
     // ── OnError event ─────────────────────────────────────────────────────────

@@ -36,7 +36,6 @@ import cinetracker_kmp.composeapp.generated.resources.Res
 import cinetracker_kmp.composeapp.generated.resources.card_options_description
 import cinetracker_kmp.composeapp.generated.resources.ic_more_options
 import cinetracker_kmp.composeapp.generated.resources.movie_tag
-import cinetracker_kmp.composeapp.generated.resources.remove_option_popup_menu
 import cinetracker_kmp.composeapp.generated.resources.show_tag
 import common.domain.models.util.MediaType
 import common.ui.components.NetworkImage
@@ -51,7 +50,6 @@ import common.util.UiConstants.MEDIA_TYPE_TAG_CORNER_SIZE
 import common.util.UiConstants.POSTER_ASPECT_RATIO_MULTIPLY
 import common.util.UiConstants.SMALL_PADDING
 import common.util.UiConstants.WATCHLIST_IMAGE_WIDTH
-import common.util.capitalized
 import common.util.platform.AppHaptics
 import common.util.platform.StringFormat
 import org.jetbrains.compose.resources.painterResource
@@ -66,6 +64,7 @@ fun WatchlistCard(
     mediaType: MediaType,
     selectedList: Int,
     allLists: List<WatchlistTabItem>,
+    removeLabel: String,
     isSwipeActive: Boolean,
     onSwipeActivate: () -> Unit,
     onSwipeDeactivate: () -> Unit,
@@ -78,17 +77,10 @@ fun WatchlistCard(
     val imageWidth = WATCHLIST_IMAGE_WIDTH.dp
     val imageHeight = imageWidth * POSTER_ASPECT_RATIO_MULTIPLY
 
-    var showPopupMenu by remember { mutableStateOf(false) }
+    var showPopupMenu by remember { mutableStateOf<Boolean?>(null) }
     val updatePopUpMenuVisibility: (Boolean) -> Unit = { isVisible ->
         showPopupMenu = isVisible
     }
-
-    val selectedTab = allLists.find { it.listId == selectedList }
-    val listName = selectedTab?.tabResId?.let { stringResource(resource = it) } ?: selectedTab?.tabName
-    val removeLabel = stringResource(
-        resource = Res.string.remove_option_popup_menu,
-        listName.orEmpty().capitalized()
-    )
 
     SwipeToRevealBox(
         isActive = isSwipeActive,
@@ -176,14 +168,16 @@ fun WatchlistCard(
                         painter = painterResource(resource = Res.drawable.ic_more_options),
                         contentDescription = stringResource(Res.string.card_options_description, title)
                     )
-                    CardOptionsPopUpMenu(
-                        showMenu = showPopupMenu,
-                        selectedListId = selectedList,
-                        allLists = allLists,
-                        onDismissRequest = { updatePopUpMenuVisibility(false) },
-                        onRemoveClick = onRemoveClick,
-                        onMoveItemToList = onMoveItemToList
-                    )
+                    showPopupMenu?.let { showMenu ->
+                        CardOptionsPopUpMenu(
+                            showMenu = showMenu,
+                            selectedListId = selectedList,
+                            allLists = allLists,
+                            onDismissRequest = { updatePopUpMenuVisibility(false) },
+                            onRemoveClick = onRemoveClick,
+                            onMoveItemToList = onMoveItemToList
+                        )
+                    }
                 }
             }
         }
