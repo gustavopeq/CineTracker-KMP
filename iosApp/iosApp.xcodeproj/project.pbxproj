@@ -16,6 +16,7 @@
 		B0DE70EC2F8C672C004ED9CF /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = B0DE70EB2F8C672C004ED9CF /* GoogleSignInSwift */; };
 		B0DE70F02F8C6AB5004ED9CF /* GoogleSignInHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0DE70EF2F8C6AB5004ED9CF /* GoogleSignInHelper.swift */; };
 		B0DEA68F2F7B3AC300EEC6FB /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = B0DEA68E2F7B3AC300EEC6FB /* Sentry */; };
+		A1C7E5010000000000000001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1C7E5010000000000000002 /* InfoPlist.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,6 +28,7 @@
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AB3632DC29227652001CCB65 /* Config.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		B0DE70EF2F8C6AB5004ED9CF /* GoogleSignInHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleSignInHelper.swift; sourceTree = "<group>"; };
+		A1C7E5010000000000000002 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +86,7 @@
 				058557BA273AAA24004C7B11 /* Assets.xcassets */,
 				7555FF82242A565900829871 /* ContentView.swift */,
 				7555FF8C242A565B00829871 /* Info.plist */,
+				A1C7E5010000000000000002 /* InfoPlist.xcstrings */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
 			);
@@ -149,6 +152,16 @@
 			knownRegions = (
 				en,
 				Base,
+				"es-ES",
+				"es-MX",
+				"pt-BR",
+				fr,
+				de,
+				it,
+				ja,
+				ko,
+				"zh-Hans",
+				ru,
 			);
 			mainGroup = 7555FF72242A565900829871;
 			packageReferences = (
@@ -172,6 +185,7 @@
 			files = (
 				058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */,
 				058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */,
+				A1C7E5010000000000000001 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

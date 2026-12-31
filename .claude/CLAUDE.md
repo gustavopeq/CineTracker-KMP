@@ -654,7 +654,8 @@ CineTracker-KMP/
     └── iosApp/
         ├── ContentView.swift
         ├── iOSApp.swift
-        └── Info.plist
+        ├── Info.plist
+        └── InfoPlist.xcstrings           # Declares the app's languages to iOS
 ```
 
 ## Architecture

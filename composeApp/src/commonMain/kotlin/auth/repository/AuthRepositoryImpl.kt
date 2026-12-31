@@ -123,20 +123,23 @@ class AuthRepositoryImpl(
     override suspend fun updatePassword(accessToken: String, newPassword: String): AuthResult<Unit> =
         service.updatePassword(accessToken, newPassword)
 
-    override suspend fun fetchAndApplyPreferences() {
+    override suspend fun fetchAndApplyPreferences(pickedLanguage: String?) {
         val userId = tokenStorage.getUserId() ?: return
         when (val result = sessionManager.authorized(userId) { service.fetchUserPreferences(it, userId) }) {
             is AuthResult.Success -> {
                 val prefs = result.data.firstOrNull()
                 if (prefs != null) {
                     settingsRepository.setUserAvatar(prefs.avatarKey)
-                    prefs.appLanguage?.let { language ->
-                        settingsRepository.setAppLanguage(language)
-                        PlatformUtils.applyAppLocale(language)
+                    if (pickedLanguage == null) {
+                        prefs.appLanguage?.let { language ->
+                            settingsRepository.setAppLanguage(language)
+                            PlatformUtils.applyAppLocale(SettingsInteractor.localeToApply(language))
+                        }
                     }
                     prefs.appRegion?.let { region ->
                         settingsRepository.setAppRegion(region)
                     }
+                    pickedLanguage?.let { syncPreferenceToRemote(language = it) }
                 } else {
                     val currentAvatar = settingsRepository.getUserAvatar() ?: getRandomAvatar()
                     val currentLanguage = SettingsInteractor.resolveLanguage(settingsRepository.getAppLanguage())

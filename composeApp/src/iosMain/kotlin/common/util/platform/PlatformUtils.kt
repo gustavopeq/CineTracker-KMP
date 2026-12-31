@@ -2,6 +2,7 @@ package common.util.platform
 
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.Platform
+import platform.Foundation.NSBundle
 import platform.Foundation.NSLocale
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.countryCode
@@ -11,6 +12,7 @@ import platform.Foundation.preferredLanguages
 
 const val DEFAULT_LANGUAGE = "en"
 const val DEFAULT_COUNTRY = "US"
+private const val APPLE_LANGUAGES_KEY = "AppleLanguages"
 
 actual object PlatformUtils {
     actual val isIOS: Boolean = true
@@ -35,8 +37,13 @@ actual object PlatformUtils {
         return locale.localizedStringForCountryCode(isoCode) ?: isoCode
     }
     actual fun applyAppLocale(languageTag: String) {
-        NSUserDefaults.standardUserDefaults.setObject(listOf(languageTag), forKey = "AppleLanguages")
+        NSUserDefaults.standardUserDefaults.setObject(listOf(languageTag), forKey = APPLE_LANGUAGES_KEY)
         NSUserDefaults.standardUserDefaults.synchronize()
         AppNotifications.rescheduleEngagementRemindersIfEnabled()
+    }
+    actual fun getAppLanguageOverride(): String? {
+        val bundleId = NSBundle.mainBundle.bundleIdentifier ?: return null
+        val appDefaults = NSUserDefaults.standardUserDefaults.persistentDomainForName(bundleId)
+        return (appDefaults?.get(APPLE_LANGUAGES_KEY) as? List<*>)?.firstOrNull() as? String
     }
 }

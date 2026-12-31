@@ -16,6 +16,7 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -513,4 +514,53 @@ class SettingsInteractorTest {
 
         assertEquals(listOf("en-US", "fr-FR"), languages)
     }
+
+    // region adoptSystemLanguage
+
+    @Test
+    fun `adoptSystemLanguage stores a language picked outside the app`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "de-DE"
+        every { settingsRepository.getAppLanguage() } returns "fr-FR"
+
+        assertEquals("de-DE", interactor.adoptSystemLanguage())
+
+        verify { settingsRepository.setAppLanguage("de-DE") }
+    }
+
+    @Test
+    fun `adoptSystemLanguage maps a tag carrying the device region to the shipped language`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "zh-Hans-US"
+        every { settingsRepository.getAppLanguage() } returns null
+
+        assertEquals("zh-CN", interactor.adoptSystemLanguage())
+    }
+
+    @Test
+    fun `adoptSystemLanguage keeps the stored language when the pick is a variant of it`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "es-MX"
+        every { settingsRepository.getAppLanguage() } returns "es-ES"
+
+        assertNull(interactor.adoptSystemLanguage())
+
+        verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
+    }
+
+    @Test
+    fun `adoptSystemLanguage does nothing while the app follows the device`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns null
+
+        assertNull(interactor.adoptSystemLanguage())
+
+        verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
+    }
+
+    @Test
+    fun `localeToApply keeps a regional variant and replaces another language`() {
+        every { PlatformUtils.getAppLanguageOverride() } returns "es-MX"
+
+        assertEquals("es-MX", SettingsInteractor.localeToApply("es-ES"))
+        assertEquals("fr-FR", SettingsInteractor.localeToApply("fr-FR"))
+    }
+
+    // endregion
 }

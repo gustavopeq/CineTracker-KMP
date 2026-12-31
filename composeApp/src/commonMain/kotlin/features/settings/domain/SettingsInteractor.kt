@@ -46,6 +46,18 @@ class SettingsInteractor(
         }
     }
 
+    /**
+     * Takes over a language picked for the app in the iOS Settings app, which bypasses [setAppLanguage].
+     * Returns it when it replaced the stored one, so that it can be saved over the cloud's older one.
+     */
+    fun adoptSystemLanguage(): String? {
+        val picked = PlatformUtils.getAppLanguageOverride()?.let(::matchLanguage) ?: return null
+        if (settingsRepository.getAppLanguage()?.let(::matchLanguage) == picked) return null
+
+        settingsRepository.setAppLanguage(picked)
+        return picked
+    }
+
     fun getAppRegion(): String {
         val stored = settingsRepository.getAppRegion()
         if (stored != null) return stored
@@ -94,15 +106,21 @@ class SettingsInteractor(
 
     companion object {
         /** The [stored] pick, else the device language when the app ships it, else English. */
-        fun resolveLanguage(stored: String?): String {
-            if (stored != null) return stored
+        fun resolveLanguage(stored: String?): String = stored
+            ?: matchLanguage(PlatformUtils.getLocale())
+            ?: DEFAULT_LANGUAGE_TAG
 
-            val locale = PlatformUtils.getLocale()
-            if (locale in supportedLanguageTags) return locale
+        /**
+         * What to hand to [PlatformUtils.applyAppLocale] for [language]: the app's current override when it
+         * is a variant of it (es-MX for es-ES), so that a pick made in the iOS Settings app survives.
+         */
+        fun localeToApply(language: String): String = PlatformUtils.getAppLanguageOverride()
+            ?.takeIf { matchLanguage(it) == language }
+            ?: language
 
-            val language = PlatformUtils.getUserLanguage()
-            return supportedLanguageTags.firstOrNull { it.substringBefore("-") == language } ?: DEFAULT_LANGUAGE_TAG
-        }
+        /** The shipped language for [tag]: the same tag, else the same language, else null. */
+        private fun matchLanguage(tag: String): String? = tag.takeIf { it in supportedLanguageTags }
+            ?: supportedLanguageTags.firstOrNull { it.substringBefore("-") == tag.substringBefore("-") }
 
         private const val DEFAULT_LANGUAGE_TAG = "en-US"
 

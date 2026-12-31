@@ -21,4 +21,5 @@ actual object PlatformUtils {
     actual fun applyAppLocale(languageTag: String) {
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag))
     }
+    actual fun getAppLanguageOverride(): String? = null
 }

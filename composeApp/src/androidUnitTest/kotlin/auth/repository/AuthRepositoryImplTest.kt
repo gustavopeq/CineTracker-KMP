@@ -407,6 +407,39 @@ class AuthRepositoryImplTest {
     // region fetchAndApplyPreferences
 
     @Test
+    fun `fetchAndApplyPreferences keeps a newer device language and saves it to the cloud`() = runTest {
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { settingsRepository.getUserAvatar() } returns "girl_avatar_3"
+        every { settingsRepository.getAppRegion() } returns "ES"
+        val cloud = UserPreferencesDto("user-123", "girl_avatar_3", "fr-FR", "ES")
+        coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(listOf(cloud))
+        coEvery { service.upsertUserPreferences("test-access", any()) } returns AuthResult.Success(Unit)
+
+        repository.fetchAndApplyPreferences("de-DE")
+
+        verify(exactly = 0) { settingsRepository.setAppLanguage(any()) }
+        verify(exactly = 0) { PlatformUtils.applyAppLocale(any()) }
+        coVerify { service.upsertUserPreferences("test-access", cloud.copy(appLanguage = "de-DE")) }
+    }
+
+    @Test
+    fun `fetchAndApplyPreferences keeps the regional variant picked on the device`() = runTest {
+        every { tokenStorage.getAccessToken() } returns "test-access"
+        every { tokenStorage.getAuthTokens() } returns
+            AuthTokens("test-access", "test-refresh", "user-123", "Test User")
+        every { PlatformUtils.getAppLanguageOverride() } returns "es-MX"
+        val cloud = UserPreferencesDto("user-123", "girl_avatar_3", "es-ES", "MX")
+        coEvery { service.fetchUserPreferences("test-access", "user-123") } returns AuthResult.Success(listOf(cloud))
+
+        repository.fetchAndApplyPreferences()
+
+        verify { settingsRepository.setAppLanguage("es-ES") }
+        verify { PlatformUtils.applyAppLocale("es-MX") }
+    }
+
+    @Test
     fun `fetchAndApplyPreferences applies remote values locally`() = runTest {
         every { tokenStorage.getAccessToken() } returns "test-access"
         every { tokenStorage.getAuthTokens() } returns AuthTokens(

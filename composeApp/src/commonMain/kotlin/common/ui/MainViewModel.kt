@@ -15,6 +15,7 @@ import common.domain.models.util.SortTypeItem
 import common.util.platform.AppNotifications
 import database.repository.DatabaseRepository
 import database.repository.SettingsRepository
+import features.settings.domain.SettingsInteractor
 import features.watchlist.ui.model.WatchlistSortOption
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +30,8 @@ class MainViewModel(
     private val databaseRepository: DatabaseRepository,
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
-    private val syncService: SyncService
+    private val syncService: SyncService,
+    settingsInteractor: SettingsInteractor
 ) : ViewModel() {
 
     private val _hasSeenOnboarding = MutableStateFlow<Boolean?>(null)
@@ -51,8 +53,9 @@ class MainViewModel(
         _hasSeenOnboarding.value = settingsRepository.hasCompletedOnboarding()
         _shouldShowNotificationDialog.value = !settingsRepository.areEngagementRemindersEnabled()
         authRepository.restoreSession()
+        val pickedLanguage = settingsInteractor.adoptSystemLanguage()
         if (authRepository.authState.value is AuthState.LoggedIn) {
-            viewModelScope.launch { authRepository.fetchAndApplyPreferences() }
+            viewModelScope.launch { authRepository.fetchAndApplyPreferences(pickedLanguage) }
         }
         if (settingsRepository.hasCompletedOnboarding() &&
             !settingsRepository.hasSeenAccountAnnouncement() &&
