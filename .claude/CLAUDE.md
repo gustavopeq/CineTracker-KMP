@@ -65,6 +65,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Never use fully-qualified references in code bodies.** Always add a proper `import` at the top of the file and use the short name (e.g., `mockk()` not `io.mockk.mockk()`).
 - **Never use wildcard imports** (`import foo.bar.*`). Import each symbol explicitly.
+- **Never add comments in the middle of the code**, unless they are extremely important and relevant. KDoc comments are fine.
 - **Never add `@Suppress` annotations.** Find an alternative approach that avoids the warning or error instead.
 - **Never use deprecated APIs.** Always use the modern replacement. If unsure what the replacement is, research it before proceeding.
 - **Never leave API level warnings** (e.g. "Call requires API level X (current min is Y)"). When an API has a minimum version requirement, always ask the user how to handle it before writing any code — options are typically: guard with a version check and skip on lower, guard with a version check and use a fallback, or raise the minSdk.
