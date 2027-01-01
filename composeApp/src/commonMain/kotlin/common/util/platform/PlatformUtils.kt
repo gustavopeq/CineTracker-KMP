@@ -14,4 +14,13 @@ expect object PlatformUtils {
      * phone, and always below Android 13.
      */
     fun getAppLanguageOverride(): String?
+
+    /** False on iOS, where App Review guideline 5.6.1 disallows custom review prompts. */
+    val showsReviewDialog: Boolean
+
+    /** Opens the app's Google Play page, where the user can leave a review. Does nothing on iOS. */
+    fun openStoreReview()
+
+    /** True when the phone is set to show no animations. */
+    fun isReduceMotionEnabled(): Boolean
 }

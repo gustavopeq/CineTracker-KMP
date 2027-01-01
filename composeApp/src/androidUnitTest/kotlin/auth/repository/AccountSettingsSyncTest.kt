@@ -9,7 +9,7 @@ import auth.service.AuthResult
 import auth.service.SessionManager
 import auth.service.SupabaseAuthService
 import auth.service.SyncService
-import com.russhwolf.settings.Settings
+import common.util.inMemorySettings
 import common.util.platform.PlatformUtils
 import database.repository.SettingsRepositoryImpl
 import features.settings.domain.SettingsInteractor
@@ -256,16 +256,5 @@ class AccountSettingsSyncTest {
             appLanguage = sent.appLanguage ?: old?.appLanguage,
             appRegion = sent.appRegion ?: old?.appRegion
         )
-    }
-
-    private fun inMemorySettings(): Settings {
-        val values = mutableMapOf<String, Any>()
-        return mockk {
-            every { getStringOrNull(any()) } answers { values[firstArg()] as String? }
-            every { getBoolean(any(), any()) } answers { values[firstArg()] as Boolean? ?: secondArg() }
-            every { putString(any(), any()) } answers { values[firstArg()] = secondArg<String>() }
-            every { putBoolean(any(), any()) } answers { values[firstArg()] = secondArg<Boolean>() }
-            every { remove(any()) } answers { values.remove(firstArg<String>()) }
-        }
     }
 }

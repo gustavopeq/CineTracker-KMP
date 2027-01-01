@@ -52,7 +52,10 @@ import features.home.ui.components.featured.FeaturedBackgroundImage
 import features.home.ui.components.featured.FeaturedInfo
 import features.home.ui.components.featured.PersonFeaturedInfo
 import features.home.ui.components.featured.SecondaryFeaturedInfo
+import features.review.domain.ReviewPrompt
+import features.review.ui.ReviewPromptHost
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -90,6 +93,8 @@ private fun Home(
     val allLists by viewModel.allLists.collectAsState()
     val featuredContentInListStatus by viewModel.featuredContentInListStatus.collectAsState()
     val shouldShowNotificationDialog by mainViewModel.shouldShowNotificationDialog.collectAsState()
+    val reviewPrompt: ReviewPrompt = koinInject()
+    val isReviewDue by reviewPrompt.isDue.collectAsState()
 
     val requestNotificationPermission = rememberNotificationPermissionLauncher { granted ->
         if (granted) {
@@ -145,7 +150,8 @@ private fun Home(
                 onToggleList = { listId ->
                     viewModel.onEvent(HomeEvent.ToggleFeaturedFromList(listId))
                 },
-                onClosePanel = { viewModel.onEvent(HomeEvent.CloseListBottomSheet) }
+                onClosePanel = { viewModel.onEvent(HomeEvent.CloseListBottomSheet) },
+                isOpen = !isReviewDue
             )
         }
 
@@ -155,6 +161,12 @@ private fun Home(
                 onSkip = { mainViewModel.skipEngagementReminders() }
             )
         }
+
+        ReviewPromptHost(
+            isScreenFree = loadState is DataLoadStatus.Success &&
+                !showListBottomSheet &&
+                !shouldShowNotificationDialog
+        )
     }
 }
 

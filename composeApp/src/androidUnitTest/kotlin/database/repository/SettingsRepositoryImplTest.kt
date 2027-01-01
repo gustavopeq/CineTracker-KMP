@@ -1,6 +1,7 @@
 package database.repository
 
 import com.russhwolf.settings.Settings
+import common.domain.models.util.ReviewPromptState
 import io.mockk.MockKAnnotations
 import io.mockk.every
 import io.mockk.mockk
@@ -234,6 +235,26 @@ class SettingsRepositoryImplTest {
         assertEquals(mapOf(3 to "horror", 4 to "sci fi"), repository.getSyncedListNames())
         repository.setSyncedListNames(emptyMap())
         verify { settings.remove("synced_list_names") }
+    }
+
+    @Test
+    fun `review prompt state is saved and read back`() {
+        var stored: String? = null
+        every { settings.putString("review_prompt", any()) } answers { stored = secondArg() }
+        every { settings.getStringOrNull("review_prompt") } answers { stored }
+        assertEquals(ReviewPromptState(), repository.getReviewPromptState())
+        val state = ReviewPromptState(setOf("MOVIE:1"), timesShown = 2, lastShownAt = 5L, accepted = true)
+
+        repository.setReviewPromptState(state)
+
+        assertEquals(state, repository.getReviewPromptState())
+    }
+
+    @Test
+    fun `unreadable review prompt state falls back to the default`() {
+        every { settings.getStringOrNull("review_prompt") } returns "not json"
+
+        assertEquals(ReviewPromptState(), repository.getReviewPromptState())
     }
 
     @Test

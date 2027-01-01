@@ -96,9 +96,10 @@ import org.jetbrains.compose.resources.stringResource
 fun DetailsDescriptionHeader(
     contentDetails: DetailedContent?,
     viewModel: DetailsViewModel,
+    showRatingSheet: Boolean,
+    onShowRatingSheet: (Boolean) -> Unit,
     updateTitlePosition: (Float) -> Unit
 ) {
-    var showRatingSheet by remember { mutableStateOf(false) }
     val personalRating by viewModel.personalRating.collectAsState()
     val addRatingLabel = stringResource(Res.string.personal_ratings_add_rating)
 
@@ -152,7 +153,7 @@ fun DetailsDescriptionHeader(
 
                         PersonalRatingComponent(
                             rating = personalRatingText,
-                            onRatingClick = { showRatingSheet = true }
+                            onRatingClick = { onShowRatingSheet(true) }
                         )
                         Spacer(modifier = Modifier.width(DEFAULT_PADDING.dp))
                         MediaTypeTag(
@@ -170,7 +171,7 @@ fun DetailsDescriptionHeader(
     if (showRatingSheet) {
         RatingBottomSheet(
             initialRating = personalRating,
-            dismissBottomSheet = { showRatingSheet = false },
+            dismissBottomSheet = { onShowRatingSheet(false) },
             onRatingSave = { newRating ->
                 viewModel.setPersonalRating(newRating)
             },

@@ -225,6 +225,10 @@
     <string name="notif_dialog_description">Ricevi promemoria settimanali per aggiornare le liste “Da vedere” e “Visti”.</string>
     <string name="notif_dialog_enable">Attiva promemoria</string>
     <string name="notif_dialog_skip">Non ora</string>
+    <string name="review_dialog_title">Ora la critica è tua</string>
+    <string name="review_dialog_body">Una recensione sincera su Google Play ci aiuta a migliorare CineTracker.</string>
+    <string name="review_dialog_confirm">Scrivi una recensione</string>
+    <string name="review_dialog_skip">Non ora</string>
 
     <!-- Settings -->
     <string name="settings_title">Impostazioni</string>

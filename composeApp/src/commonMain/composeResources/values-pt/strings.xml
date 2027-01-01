@@ -225,6 +225,10 @@
     <string name="notif_dialog_description">Receba lembretes semanais para atualizar sua lista e seu conteúdo.</string>
     <string name="notif_dialog_enable">Ativar lembretes</string>
     <string name="notif_dialog_skip">Agora não</string>
+    <string name="review_dialog_title">Agora a crítica é sua</string>
+    <string name="review_dialog_body">Uma avaliação sincera no Google Play nos ajuda a melhorar o CineTracker.</string>
+    <string name="review_dialog_confirm">Escrever avaliação</string>
+    <string name="review_dialog_skip">Agora não</string>
 
     <!-- Settings -->
     <string name="settings_title">Ajustes</string>

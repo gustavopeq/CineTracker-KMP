@@ -13,6 +13,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,11 +29,21 @@ fun GenericBottomSheet(
     dismissBottomSheet: () -> Unit,
     headerText: String,
     openFully: Boolean = false,
+    isOpen: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = openFully)
+
+    LaunchedEffect(isOpen) {
+        if (!isOpen) {
+            sheetState.hide()
+            dismissBottomSheet()
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = { dismissBottomSheet() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = openFully),
+        sheetState = sheetState,
         containerColor = MainBarGreyColor
     ) {
         BottomSheetHeader(

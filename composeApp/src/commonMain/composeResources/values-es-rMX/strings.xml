@@ -225,6 +225,10 @@
     <string name="notif_dialog_description">Recibe recordatorios semanales para actualizar tu lista y tu contenido.</string>
     <string name="notif_dialog_enable">Activar recordatorios</string>
     <string name="notif_dialog_skip">Ahora no</string>
+    <string name="review_dialog_title">Ahora la crítica es tuya</string>
+    <string name="review_dialog_body">Una reseña sincera en Google Play nos ayuda a mejorar CineTracker.</string>
+    <string name="review_dialog_confirm">Escribir una reseña</string>
+    <string name="review_dialog_skip">Ahora no</string>
 
     <!-- Settings -->
     <string name="settings_title">Ajustes</string>

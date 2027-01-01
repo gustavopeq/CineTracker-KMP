@@ -215,6 +215,10 @@
     <string name="notif_dialog_description">ウォッチリストと視聴済みリストを更新するためのリマインダーを毎週お届けします。</string>
     <string name="notif_dialog_enable">リマインダーを有効にする</string>
     <string name="notif_dialog_skip">後で</string>
+    <string name="review_dialog_title">今度はあなたが批評家</string>
+    <string name="review_dialog_body">Google Playでの率直なレビューが、CineTrackerの改善に役立ちます。</string>
+    <string name="review_dialog_confirm">レビューを書く</string>
+    <string name="review_dialog_skip">今はしない</string>
 
     <!-- Settings -->
     <string name="settings_title">設定</string>

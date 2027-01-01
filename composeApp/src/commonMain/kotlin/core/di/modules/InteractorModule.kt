@@ -1,9 +1,12 @@
 package core.di.modules
 
+import common.util.platform.DateUtils
+import common.util.platform.PlatformUtils
 import database.backfill.CachedFieldsBackfill
 import features.browse.domain.BrowseInteractor
 import features.details.domain.DetailsInteractor
 import features.home.domain.HomeInteractor
+import features.review.domain.ReviewPrompt
 import features.search.domain.SearchInteractor
 import features.settings.domain.SettingsInteractor
 import features.watchlist.domain.ListInteractor
@@ -22,7 +25,8 @@ val interactorModule = module {
     single<WatchlistInteractor> { WatchlistInteractor(get(), get()) }
     single<SearchInteractor> { SearchInteractor(get(), get()) }
     single { HomeInteractor(get(), get(), get()) }
-    single { ListInteractor(get()) }
+    single { ReviewPrompt(get(), PlatformUtils.showsReviewDialog, DateUtils::getCurrentTimeMillis) }
+    single { ListInteractor(get(), get()) }
     single { CachedFieldsBackfill(get(), get(), get(), get()) }
     single { SettingsInteractor(get(), get(), get(named("appScope"))) }
 }

@@ -1,6 +1,7 @@
 package database.repository
 
 import com.russhwolf.settings.Settings
+import common.domain.models.util.ReviewPromptState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -121,6 +122,14 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         settings.putBoolean(KEY_ACCOUNT_ANNOUNCEMENT_SEEN, true)
     }
 
+    override fun getReviewPromptState(): ReviewPromptState = settings.getStringOrNull(KEY_REVIEW_PROMPT)
+        ?.let { runCatching { Json.decodeFromString<ReviewPromptState>(it) }.getOrNull() }
+        ?: ReviewPromptState()
+
+    override fun setReviewPromptState(state: ReviewPromptState) {
+        settings.putString(KEY_REVIEW_PROMPT, Json.encodeToString(state))
+    }
+
     companion object {
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_DETAILS_OVERLAY_SEEN = "details_overlay_seen"
@@ -140,5 +149,6 @@ class SettingsRepositoryImpl(private val settings: Settings) : SettingsRepositor
         private const val KEY_BACKUP_HASH_SENDING = "backup_hash_sending"
         private const val KEY_SYNCED_LIST_NAMES = "synced_list_names"
         private const val KEY_ACCOUNT_ANNOUNCEMENT_SEEN = "account_announcement_seen"
+        private const val KEY_REVIEW_PROMPT = "review_prompt"
     }
 }

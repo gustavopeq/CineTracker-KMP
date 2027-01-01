@@ -230,6 +230,10 @@
     <string name="notif_dialog_description">Получайте еженедельные напоминания, чтобы обновлять списки «Посмотреть» и «Просмотрено».</string>
     <string name="notif_dialog_enable">Включить напоминания</string>
     <string name="notif_dialog_skip">Не сейчас</string>
+    <string name="review_dialog_title">Теперь вы — критик</string>
+    <string name="review_dialog_body">Честный отзыв в Google Play помогает нам улучшать CineTracker.</string>
+    <string name="review_dialog_confirm">Написать отзыв</string>
+    <string name="review_dialog_skip">Не сейчас</string>
 
     <!-- Settings -->
     <string name="settings_title">Настройки</string>

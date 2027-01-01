@@ -169,6 +169,7 @@ CineTracker-KMP/
 │   │       │   │       ├── ContentListType.kt
 │   │       │   │       ├── DataLoadStatus.kt
 │   │       │   │       ├── MediaType.kt
+│   │       │   │       ├── ReviewPromptState.kt
 │   │       │   │       ├── SnackbarState.kt
 │   │       │   │       └── SortTypeItem.kt
 │   │       │   ├── ui/
@@ -361,6 +362,14 @@ CineTracker-KMP/
 │   │       │   │           ├── OnboardingWelcomeScreen.kt
 │   │       │   │           ├── OnboardingBrowseScreen.kt
 │   │       │   │           └── OnboardingWatchlistScreen.kt
+│   │       │   ├── review/
+│   │       │   │   ├── domain/
+│   │       │   │   │   └── ReviewPrompt.kt        # When to ask for a store review
+│   │       │   │   └── ui/
+│   │       │   │       ├── RateAppDialogContent.kt # Dialog card and its opening animation
+│   │       │   │       ├── RateAppScene.kt        # Drawn clapper and cinema stage
+│   │       │   │       ├── ReviewPromptDialog.kt
+│   │       │   │       └── ReviewPromptHost.kt    # Shows the dialog once the screen is free
 │   │       │   ├── search/
 │   │       │   │   ├── domain/
 │   │       │   │   │   └── SearchInteractor.kt
@@ -598,6 +607,9 @@ CineTracker-KMP/
 │   │   │       ├── PersonalRatingRepositoryImplTest.kt
 │   │   │       └── SettingsRepositoryImplTest.kt
 │   │   └── features/
+│   │       ├── review/
+│   │       │   └── domain/
+│   │       │       └── ReviewPromptTest.kt
 │   │       ├── details/
 │   │       │   ├── util/
 │   │       │   │   └── DetailsTestFixtures.kt   # Details-specific fixtures
