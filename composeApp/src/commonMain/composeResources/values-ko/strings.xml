@@ -215,6 +215,10 @@
     <string name="notif_dialog_description">관심 목록과 시청 완료 목록을 업데이트하도록 매주 알려 드려요.</string>
     <string name="notif_dialog_enable">알림 켜기</string>
     <string name="notif_dialog_skip">나중에</string>
+    <string name="review_dialog_title">이제 당신이 평론가</string>
+    <string name="review_dialog_body">Google Play의 솔직한 리뷰는 CineTracker 개선에 도움이 됩니다.</string>
+    <string name="review_dialog_confirm">리뷰 쓰기</string>
+    <string name="review_dialog_skip">지금은 안 함</string>
 
     <!-- Settings -->
     <string name="settings_title">설정</string>

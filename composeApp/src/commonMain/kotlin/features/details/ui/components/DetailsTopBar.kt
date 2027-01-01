@@ -14,9 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -59,6 +57,8 @@ fun DetailsTopBar(
     onBackBtnPress: () -> Unit,
     toggleWatchlist: (Int) -> Unit,
     showOtherListsPanel: (Boolean) -> Unit,
+    showWatchlistMenu: Boolean,
+    onShowWatchlistMenu: (Boolean) -> Unit,
     onWatchlistIconPositioned: (Offset) -> Unit = {}
 ) {
     val barHeightFloat = dpToPx(RETURN_TOP_BAR_HEIGHT.dp, density = LocalDensity.current)
@@ -111,6 +111,8 @@ fun DetailsTopBar(
                 contentInWatchlistStatus = contentInWatchlistStatus,
                 toggleWatchlist = toggleWatchlist,
                 showOtherListsPanel = showOtherListsPanel,
+                showPopupMenu = showWatchlistMenu,
+                onShowPopupMenu = onShowWatchlistMenu,
                 onIconPositioned = onWatchlistIconPositioned,
                 visible = watchlistButtonVisible
             )
@@ -123,10 +125,11 @@ private fun WatchlistButtonIcon(
     contentInWatchlistStatus: Map<Int, Boolean>,
     toggleWatchlist: (Int) -> Unit,
     showOtherListsPanel: (Boolean) -> Unit,
+    showPopupMenu: Boolean,
+    onShowPopupMenu: (Boolean) -> Unit,
     onIconPositioned: (Offset) -> Unit = {},
     visible: Boolean = true
 ) {
-    var showPopupMenu by remember { mutableStateOf(false) }
     val color = if (contentInWatchlistStatus.values.contains(true)) {
         MaterialTheme.colorScheme.secondary
     } else {
@@ -147,7 +150,7 @@ private fun WatchlistButtonIcon(
             }
             .alpha(if (visible) 1f else 0f),
         onClick = {
-            if (visible) showPopupMenu = true
+            if (visible) onShowPopupMenu(true)
         }
     ) {
         Icon(
@@ -159,7 +162,7 @@ private fun WatchlistButtonIcon(
             showMenu = showPopupMenu,
             contentInWatchlistStatus = contentInWatchlistStatus,
             onDismissRequest = {
-                showPopupMenu = false
+                onShowPopupMenu(false)
             },
             toggleWatchlist = toggleWatchlist,
             showCustomLists = { showOtherListsPanel(true) }

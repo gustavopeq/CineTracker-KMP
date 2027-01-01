@@ -221,6 +221,10 @@
     <string name="notif_dialog_description">Get weekly reminders to update your watchlist and watched list.</string>
     <string name="notif_dialog_enable">Enable reminders</string>
     <string name="notif_dialog_skip">Not now</string>
+    <string name="review_dialog_title">Now you're the critic</string>
+    <string name="review_dialog_body">An honest review on Google Play helps us improve CineTracker.</string>
+    <string name="review_dialog_confirm">Write a review</string>
+    <string name="review_dialog_skip">Not now</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>

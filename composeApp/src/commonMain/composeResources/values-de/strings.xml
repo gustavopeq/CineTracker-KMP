@@ -220,6 +220,10 @@
     <string name="notif_dialog_description">Erhalte wöchentliche Erinnerungen, um deine Listen „Merkliste“ und „Gesehen“ zu aktualisieren.</string>
     <string name="notif_dialog_enable">Erinnerungen aktivieren</string>
     <string name="notif_dialog_skip">Jetzt nicht</string>
+    <string name="review_dialog_title">Deine Kritik zählt</string>
+    <string name="review_dialog_body">Eine ehrliche Rezension bei Google Play hilft uns, CineTracker zu verbessern.</string>
+    <string name="review_dialog_confirm">Rezension schreiben</string>
+    <string name="review_dialog_skip">Jetzt nicht</string>
 
     <!-- Settings -->
     <string name="settings_title">Einstellungen</string>

@@ -1,8 +1,11 @@
 package common.util
 
+import com.russhwolf.settings.Settings
 import common.domain.models.util.MediaType
 import database.model.ContentEntity
 import database.model.ListEntity
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import network.models.ApiError
@@ -102,3 +105,14 @@ fun fakeContentEntity(
     posterPath = posterPath,
     voteAverage = voteAverage
 )
+
+fun inMemorySettings(): Settings {
+    val values = mutableMapOf<String, Any>()
+    return mockk {
+        every { getStringOrNull(any()) } answers { values[firstArg()] as String? }
+        every { getBoolean(any(), any()) } answers { values[firstArg()] as Boolean? ?: secondArg() }
+        every { putString(any(), any()) } answers { values[firstArg()] = secondArg<String>() }
+        every { putBoolean(any(), any()) } answers { values[firstArg()] = secondArg<Boolean>() }
+        every { remove(any()) } answers { values.remove(firstArg<String>()) }
+    }
+}

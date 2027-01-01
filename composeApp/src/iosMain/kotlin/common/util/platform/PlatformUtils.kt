@@ -9,6 +9,7 @@ import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
 import platform.Foundation.localizedStringForCountryCode
 import platform.Foundation.preferredLanguages
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 
 const val DEFAULT_LANGUAGE = "en"
 const val DEFAULT_COUNTRY = "US"
@@ -46,4 +47,10 @@ actual object PlatformUtils {
         val appDefaults = NSUserDefaults.standardUserDefaults.persistentDomainForName(bundleId)
         return (appDefaults?.get(APPLE_LANGUAGES_KEY) as? List<*>)?.firstOrNull() as? String
     }
+
+    actual val showsReviewDialog: Boolean = false
+
+    actual fun openStoreReview() = Unit
+
+    actual fun isReduceMotionEnabled(): Boolean = UIAccessibilityIsReduceMotionEnabled()
 }

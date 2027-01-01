@@ -4,9 +4,11 @@ import common.domain.models.util.MediaType
 import common.util.fakeContentEntity
 import common.util.fakeListEntity
 import database.repository.DatabaseRepository
+import features.review.domain.ReviewPrompt
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
@@ -24,17 +26,56 @@ class ListInteractorTest {
 
     private val databaseRepository: DatabaseRepository = mockk()
 
+    private val reviewPrompt: ReviewPrompt = mockk(relaxUnitFun = true)
+
     private lateinit var interactor: ListInteractor
 
     @Before
     fun setUp() {
         MockKAnnotations.init(this)
-        interactor = ListInteractor(databaseRepository = databaseRepository)
+        every { databaseRepository.searchItems(any(), any()) } returns flowOf(emptyList())
+        interactor = ListInteractor(databaseRepository = databaseRepository, reviewPrompt = reviewPrompt)
     }
 
     @After
     fun tearDown() {
         unmockkAll()
+    }
+
+    // ── review prompt ────────────────────────────────────────────────────────
+
+    @Test
+    fun `adding a new title reports it after the insert`() = runTest {
+        coEvery { databaseRepository.insertItem(any(), any(), any(), any(), any(), any()) } returns Unit
+        coEvery { reviewPrompt.onTitleAdded(any(), any()) } returns Unit
+
+        interactor.toggleWatchlist(currentStatus = false, contentId = 1, mediaType = MediaType.SHOW, listId = 2)
+
+        coVerifyOrder {
+            databaseRepository.insertItem(1, MediaType.SHOW, 2, any(), any(), any())
+            reviewPrompt.onTitleAdded(1, MediaType.SHOW)
+        }
+    }
+
+    @Test
+    fun `adding a title already in another list is not reported`() = runTest {
+        every { databaseRepository.searchItems(1, MediaType.MOVIE) } returns flowOf(
+            listOf(fakeContentEntity(contentId = 1, listId = 1))
+        )
+        coEvery { databaseRepository.insertItem(any(), any(), any(), any(), any(), any()) } returns Unit
+
+        interactor.toggleWatchlist(currentStatus = false, contentId = 1, mediaType = MediaType.MOVIE, listId = 2)
+
+        coVerify(exactly = 0) { reviewPrompt.onTitleAdded(any(), any()) }
+    }
+
+    @Test
+    fun `removing a title is not reported`() = runTest {
+        coEvery { databaseRepository.deleteItem(1, MediaType.MOVIE, 1) } returns fakeContentEntity()
+
+        interactor.toggleWatchlist(currentStatus = true, contentId = 1, mediaType = MediaType.MOVIE, listId = 1)
+
+        coVerify(exactly = 0) { reviewPrompt.onTitleAdded(any(), any()) }
     }
 
     // ── getAllLists ───────────────────────────────────────────────────────────

@@ -215,6 +215,10 @@
     <string name="notif_dialog_description">每周接收提醒，更新“想看”和“看过”片单。</string>
     <string name="notif_dialog_enable">开启提醒</string>
     <string name="notif_dialog_skip">暂不</string>
+    <string name="review_dialog_title">这次你来当影评人</string>
+    <string name="review_dialog_body">在 Google Play 上留下真实评价，帮助我们改进 CineTracker。</string>
+    <string name="review_dialog_confirm">撰写评价</string>
+    <string name="review_dialog_skip">暂不</string>
 
     <!-- Settings -->
     <string name="settings_title">设置</string>

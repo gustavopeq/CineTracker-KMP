@@ -70,12 +70,15 @@ import features.details.ui.components.moreoptions.MoreOptionsTab
 import features.details.ui.components.moreoptions.PersonMoreOptionsTab
 import features.details.ui.components.showall.ShowAllContentList
 import features.details.util.mapValueToRange
+import features.review.domain.ReviewPrompt
+import features.review.ui.ReviewPromptHost
 import features.watchlist.ui.model.DefaultLists
 import features.watchlist.ui.model.DefaultLists.Companion.getListLocalizedName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -119,6 +122,7 @@ private fun Details(
     val personContentList by viewModel.personCredits.collectAsState()
     var showAllScreen by remember { mutableStateOf(false) }
     var showAllMediaType by remember { mutableStateOf(MediaType.MOVIE) }
+    var showRatingSheet by remember { mutableStateOf(false) }
 
     var currentTitlePosY by rememberSaveable { mutableFloatStateOf(0f) }
     var initialTitlePosY by rememberSaveable { mutableStateOf<Float?>(null) }
@@ -127,6 +131,11 @@ private fun Details(
     val showDetailsOverlay by viewModel.showDetailsOverlay.collectAsState()
     val showAddToListAfterRating by viewModel.showAddToListAfterRating.collectAsState()
     var watchlistIconPosition by remember { mutableStateOf(Offset.Zero) }
+
+    var showWatchlistMenu by remember { mutableStateOf(false) }
+
+    val reviewPrompt: ReviewPrompt = koinInject()
+    val isReviewDue by reviewPrompt.isDue.collectAsState()
 
     // Other Lists Panel
     var showOtherListsPanel by remember { mutableStateOf(false) }
@@ -146,14 +155,11 @@ private fun Details(
     val onToggleWatchlist: (Int) -> Unit = { listId ->
         contentDetails?.let {
             AppHaptics.success()
-            coroutineScope.launch {
-                delay(DELAY_TOGGLE_BOTTOM_SHEET_MS)
-                viewModel.onEvent(
-                    DetailsEvents.ToggleContentFromList(
-                        listId = listId
-                    )
+            viewModel.onEvent(
+                DetailsEvents.ToggleContentFromList(
+                    listId = listId
                 )
-            }
+            )
         }
     }
 
@@ -221,8 +227,15 @@ private fun Details(
                 watchlistButtonVisible = showDetailsOverlay == false,
                 contentInWatchlistStatus = contentInListStatus,
                 onBackBtnPress = onBackPress,
-                toggleWatchlist = onToggleWatchlist,
+                toggleWatchlist = { listId ->
+                    coroutineScope.launch {
+                        delay(DELAY_TOGGLE_BOTTOM_SHEET_MS)
+                        onToggleWatchlist(listId)
+                    }
+                },
                 showOtherListsPanel = updateShowOtherListsPanel,
+                showWatchlistMenu = showWatchlistMenu,
+                onShowWatchlistMenu = { showWatchlistMenu = it },
                 onWatchlistIconPositioned = { watchlistIconPosition = it }
             )
 
@@ -246,6 +259,8 @@ private fun Details(
                             viewModel = viewModel,
                             contentDetails = contentDetails,
                             personContentList = personContentList,
+                            showRatingSheet = showRatingSheet,
+                            onShowRatingSheet = { showRatingSheet = it },
                             updateTitlePosition = updateTitlePosition,
                             goToDetails = goToDetails,
                             updateShowAllFlag = updateShowAllFlag
@@ -266,7 +281,8 @@ private fun Details(
                     onToggleList = onToggleWatchlist,
                     onClosePanel = {
                         updateShowOtherListsPanel(false)
-                    }
+                    },
+                    isOpen = !isReviewDue
                 )
             }
 
@@ -276,7 +292,8 @@ private fun Details(
                     contentInListStatus = contentInListStatus,
                     onToggleList = onToggleWatchlist,
                     onClosePanel = { viewModel.onEvent(DetailsEvents.DismissAddToListSheet) },
-                    headerText = stringResource(Res.string.add_to_list_sheet_title)
+                    headerText = stringResource(Res.string.add_to_list_sheet_title),
+                    isOpen = !isReviewDue
                 )
             }
         }
@@ -289,6 +306,14 @@ private fun Details(
                 onDismiss = { viewModel.onEvent(DetailsEvents.DismissDetailsOverlay) }
             )
         }
+
+        ReviewPromptHost(
+            isScreenFree = showDetailsOverlay == false &&
+                !showWatchlistMenu &&
+                !showOtherListsPanel &&
+                !showAddToListAfterRating &&
+                !showRatingSheet
+        )
     }
 }
 
@@ -298,6 +323,8 @@ private fun DetailsBody(
     viewModel: DetailsViewModel,
     contentDetails: DetailedContent?,
     personContentList: List<GenericContent>,
+    showRatingSheet: Boolean,
+    onShowRatingSheet: (Boolean) -> Unit,
     updateTitlePosition: (Float) -> Unit,
     goToDetails: (Int, MediaType) -> Unit,
     updateShowAllFlag: (Boolean, MediaType) -> Unit
@@ -308,6 +335,8 @@ private fun DetailsBody(
             mediaInfo = details,
             viewModel = viewModel,
             personContentList = personContentList,
+            showRatingSheet = showRatingSheet,
+            onShowRatingSheet = onShowRatingSheet,
             updateTitlePosition = updateTitlePosition,
             goToDetails = goToDetails,
             updateShowAllFlag = updateShowAllFlag
@@ -321,6 +350,8 @@ private fun DetailsComponent(
     mediaInfo: DetailedContent,
     viewModel: DetailsViewModel,
     personContentList: List<GenericContent>,
+    showRatingSheet: Boolean,
+    onShowRatingSheet: (Boolean) -> Unit,
     updateTitlePosition: (Float) -> Unit,
     goToDetails: (Int, MediaType) -> Unit,
     updateShowAllFlag: (Boolean, MediaType) -> Unit
@@ -346,6 +377,8 @@ private fun DetailsComponent(
             DetailsDescriptionHeader(
                 contentDetails = mediaInfo,
                 viewModel = viewModel,
+                showRatingSheet = showRatingSheet,
+                onShowRatingSheet = onShowRatingSheet,
                 updateTitlePosition = updateTitlePosition
             )
         }

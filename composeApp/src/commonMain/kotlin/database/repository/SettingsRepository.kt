@@ -1,5 +1,6 @@
 package database.repository
 
+import common.domain.models.util.ReviewPromptState
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
@@ -63,4 +64,6 @@ interface SettingsRepository {
     fun setSyncedListNames(names: Map<Int, String>)
     fun hasSeenAccountAnnouncement(): Boolean
     fun setAccountAnnouncementSeen()
+    fun getReviewPromptState(): ReviewPromptState
+    fun setReviewPromptState(state: ReviewPromptState)
 }

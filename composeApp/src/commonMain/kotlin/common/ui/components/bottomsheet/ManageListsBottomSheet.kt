@@ -37,11 +37,13 @@ fun ManageListsBottomSheet(
     contentInListStatus: Map<Int, Boolean>,
     onToggleList: (Int) -> Unit,
     onClosePanel: () -> Unit,
-    headerText: String = stringResource(resource = Res.string.manage_other_lists_header)
+    headerText: String = stringResource(resource = Res.string.manage_other_lists_header),
+    isOpen: Boolean = true
 ) {
     GenericBottomSheet(
         dismissBottomSheet = { onClosePanel() },
-        headerText = headerText
+        headerText = headerText,
+        isOpen = isOpen
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth()
